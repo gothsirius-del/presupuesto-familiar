@@ -8,6 +8,9 @@
 <meta name="theme-color" content="#2a78d6">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Presupuesto">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
   --bg:#f5f5f3; --surface:#ffffff; --surface-2:#f1f1ee; --border:#e4e3de; --border-2:#d3d2cc;
@@ -131,6 +134,8 @@ summary .m{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
 .note{font-size:12px;color:var(--muted);margin-top:10px}
 .empty{color:var(--muted);padding:14px 0}
 .rowgap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* iPhone/iPad: Safari hace zoom al tocar campos con letra menor a 16px */
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px}}
 #lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 16px}
 #lock[hidden]{display:none}
 .lockbox{width:100%;max-width:300px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:stretch}
@@ -747,7 +752,7 @@ const ACT={
     D=JSON.parse(JSON.stringify(SEED));migrar(D);U.cat=null;U.view='resumen';const ys=years();U.anio=ys[ys.length-1];save();rerender()},
   empezar:()=>{delete D.vacio;commit()},
   compartir:()=>{const url=location.origin+location.pathname.replace(/[^/]*$/,'');
-    const txt='Te comparto Presupuesto Familiar, una app para ordenar tus gastos. Ábrela en Chrome y toca "Instalar app". Tus datos quedan solo en tu celular.';
+    const txt='Te comparto Presupuesto Familiar, una app para ordenar tus gastos. Para instalarla: en Android ábrela en Chrome y toca "Instalar app"; en iPhone ábrela en Safari, toca Compartir y luego "Agregar a pantalla de inicio". Tus datos quedan solo en tu celular.';
     if(navigator.share){navigator.share({title:'Presupuesto Familiar',text:txt,url}).catch(()=>{});return}
     (navigator.clipboard?navigator.clipboard.writeText(txt+' '+url):Promise.reject()).then(()=>{U._copiado=true;render();setTimeout(()=>{U._copiado=false;if(U.view==='ajustes')render()},3000)},()=>prompt('Copia este enlace:',url))},
 };
@@ -1044,7 +1049,7 @@ function mostrarBloqueo(){
     <div class="muted small">Ingresa tu PIN</div>
     <form data-form="desbloquear"><input type="password" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN" ${espera?'disabled':''}>
       <button class="btn primary" type="submit" style="width:100%;margin-top:10px" ${espera?'disabled':''}>Entrar</button></form>
-    ${SEC.rec.bio&&bioDisponible()?'<button class="btn" data-act="bioAbrir">Entrar con huella</button>':''}
+    ${SEC.rec.bio&&bioDisponible()?`<button class="btn" data-act="bioAbrir">Entrar con ${BIO}</button>`:''}
     <div class="msg" role="alert">${esc(SEC.msg)}</div>
     <button class="lnk small" data-act="pinOlvido">Olvidé mi PIN</button></div>`;
   el.hidden=false;
@@ -1061,7 +1066,9 @@ document.addEventListener('visibilitychange',()=>{
 const bioDisponible=()=>!!(window.PublicKeyCredential&&navigator.credentials&&/^https?:$/.test(location.protocol));
 async function bioKek(out){const base=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:te8.encode('presupuesto-huella')},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
-const SIN_PRF='Este celular no permite usar la huella para proteger los datos. Puedes seguir usando el PIN.';
+const ES_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const BIO=ES_IOS?'Face ID o Touch ID':'huella';
+const SIN_PRF=`Este ${ES_IOS?'iPhone':'celular'} no permite usar ${BIO} para proteger los datos${ES_IOS?' (requiere iOS 18 o superior)':''}. Puedes seguir usando el PIN.`;
 async function bioPrf(id,salt){
   const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
   const r=a.getClientExtensionResults(),o=r&&r.prf&&r.prf.results&&r.prf.results.first;
@@ -1079,7 +1086,7 @@ async function bioActivar(){
   guardarRec();
 }
 async function bioAbrir(){const b=SEC.rec.bio;const raw=await descifrar(await bioKek(await bioPrf(unb64(b.id),unb64(b.salt))),b.w);await abrirConRaw(raw)}
-const msgErr=e=>e&&e.name==='NotAllowedError'?'Se canceló o no se reconoció la huella.':(e&&e.message)||'Error desconocido';
+const msgErr=e=>e&&e.name==='NotAllowedError'?`Se canceló o no se reconoció ${ES_IOS?'el Face ID o Touch ID':'la huella'}.`:(e&&e.message)||'Error desconocido';
 const pinInput=(name,label)=>`<label>${label}<input type="password" name="${name}" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" style="width:100px" required></label>`;
 function vSeguridad(){
   if(!window.crypto||!crypto.subtle)return '<p class="small" style="margin:0">Este navegador no permite cifrar los datos.</p>';
@@ -1090,8 +1097,8 @@ function vSeguridad(){
   const bio=SEC.rec.bio;
   return `<p class="small" style="margin-top:0"><span class="pill ok">PIN activo</span> Datos cifrados en este dispositivo. Se bloquea al salir de la app por más de 1 minuto.</p>
     <div class="rowgap"><button class="btn" data-act="bloquearYa">Bloquear ahora</button>
-    ${bioDisponible()?(bio?'<button class="btn" data-act="bioQuitar">Quitar huella</button>':'<button class="btn primary" data-act="bioActivar">Activar huella</button>'):''}</div>
-    ${bio?'<div class="note">Huella activa: puedes entrar con la huella o con el PIN.</div>':''}${ok}
+    ${bioDisponible()?(bio?`<button class="btn" data-act="bioQuitar">Quitar ${BIO}</button>`:`<button class="btn primary" data-act="bioActivar">Activar ${BIO}</button>`):''}</div>
+    ${bio?`<div class="note">${ES_IOS?'Face ID o Touch ID activo':'Huella activa'}: puedes entrar con ${BIO} o con el PIN.</div>`:''}${ok}
     <details style="margin-top:12px"><summary><span class="t">Cambiar PIN</span></summary><form data-form="pinCambiar" class="formrow inner">${pinInput('actual','PIN actual')}${pinInput('a','PIN nuevo')}${pinInput('b','Repetir')}<button class="btn" type="submit">Cambiar</button></form></details>
     <details><summary><span class="t">Desactivar PIN</span></summary><form data-form="pinDesactivar" class="formrow inner">${pinInput('actual','PIN actual')}<button class="btn danger" type="submit">Desactivar</button></form></details>`;
 }
@@ -1140,8 +1147,8 @@ Object.assign(ACT,{
   cfgCatMove:d=>{const a=yearCats(U.anio),c=a.find(x=>x.id===d.c),i=a.indexOf(c),j=i+ +d.d;if(j<0||j>=a.length)return;a.splice(i,1);a.splice(j,0,c);commit()},
   xlsx:()=>{try{const b=xlsxBlob(libroExcel());download(`presupuesto_${today()}.xlsx`,b,b.type)}catch(e){alert('No se pudo generar el Excel: '+e.message)}},
   bloquearYa:()=>bloquear(),
-  bioActivar:()=>{SEC.ok='Sigue las indicaciones del celular…';render();bioActivar().then(()=>{SEC.ok='Huella activada ✓';render()}).catch(e=>{SEC.ok='⚠ '+msgErr(e);render()})},
-  bioQuitar:()=>{if(!confirm('¿Quitar la entrada con huella? Seguirás entrando con el PIN.'))return;SEC.rec.bio=null;guardarRec();SEC.ok='Huella quitada.';render()},
+  bioActivar:()=>{SEC.ok='Sigue las indicaciones del celular…';render();bioActivar().then(()=>{SEC.ok=ES_IOS?'Face ID o Touch ID activado ✓':'Huella activada ✓';render()}).catch(e=>{SEC.ok='⚠ '+msgErr(e);render()})},
+  bioQuitar:()=>{if(!confirm(`¿Quitar la entrada con ${BIO}? Seguirás entrando con el PIN.`))return;SEC.rec.bio=null;guardarRec();SEC.ok=ES_IOS?'Face ID o Touch ID quitado de la app.':'Huella quitada de la app.';render()},
   bioAbrir:()=>{SEC.msg='';bioAbrir().catch(e=>{SEC.msg=msgErr(e);mostrarBloqueo()})},
   pinOlvido:()=>{
     if(!confirm('Sin el PIN no se pueden abrir los datos guardados en este dispositivo. Se borrarán de este dispositivo y podrás recuperarlos desde tu respaldo en Google Drive. ¿Continuar?'))return;
