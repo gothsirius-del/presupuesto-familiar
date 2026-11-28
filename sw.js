@@ -2,7 +2,7 @@
 // Estrategia "primero la red": si hay internet se baja siempre la última versión de la app
 // (así los cambios que publiques llegan solos); sin internet se usa la copia guardada.
 // Los datos del usuario NO pasan por aquí: viven en localStorage y no se tocan al actualizar.
-const CACHE = 'presupuesto-v3';
+const CACHE = 'presupuesto-v4';
 const ARCHIVOS = ['./', './presupuesto.html', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
