@@ -223,9 +223,10 @@ const yearCats=y=>D.presupuesto[y]||[];
 const catTotal=(c,m)=>sum(c.items,i=>i.v[m]);
 const monthTotal=(y,m)=>sum(yearCats(y),c=>catTotal(c,m));
 const sgnTC=a=>a.tipo==='retiro'?-a.monto:a.monto;
-const saldoAbonosTC=()=>sum(D.abonosTC,sgnTC);
+// provisión de compras sin cuotas (movs uno:true) y de compras en cuotas (resto)
+const saldoAbonosTC=()=>sum(D.cuotas.movs.filter(m=>m.uno),m=>m.tipo==='retiro'?-m.monto:m.monto);
 const sgnCu=m=>m.tipo==='retiro'?-m.monto:m.monto;
-const saldoCuotas=()=>sum(D.cuotas.movs,sgnCu);
+const saldoCuotas=()=>sum(D.cuotas.movs.filter(m=>!m.uno),sgnCu);
 const vacFila=r=>sum(D.vacaciones.aportantes,p=>r.montos[p.id]);
 const totalVac=()=>sum(D.vacaciones.abonos,vacFila);
 const totalFondos=()=>sum(D.fondos,f=>f.monto);
@@ -250,6 +251,22 @@ const valorCuotaPer=(c,p)=>valorCuotaK(c,cuotaN(c,p));
 /* ================= migraciones de datos ================= */
 // Se aplican al abrir la app y al cargar un respaldo; cada una revisa si ya se hizo.
 function migrar(o){
+  let cambio=false;
+  // 28-11-2026: compras y abonos separados. Las compras sin cuotas (abonosTC) quedan solo como compras;
+  // su monto pasa a ser un abono conectado (movs uno:true) y los retiros mensuales también pasan a movs.
+  o.cuotas=o.cuotas||{compras:[],movs:[]};
+  if(!o.abonosV2){
+    (o.abonosTC||[]).forEach(a=>{
+      if(a.tipo==='retiro')o.cuotas.movs.push({id:'mv'+a.id,periodo:a.periodo,compraId:null,uno:true,tipo:'retiro',monto:a.monto,nota:a.motivo&&a.motivo!=='Retiro / pago tarjeta'?a.motivo:''});
+      else o.cuotas.movs.push({id:'mv'+a.id,periodo:a.periodo,compraId:a.id,uno:true,tipo:'abono',monto:a.monto,nota:''});
+    });
+    o.abonosTC=(o.abonosTC||[]).filter(a=>a.tipo!=='retiro');
+    o.abonosV2=true;cambio=true;
+  }
+  if(migrarResto(o))cambio=true;
+  return cambio;
+}
+function migrarResto(o){
   // app recién instalada (sin datos aún): si cambió el año, parte en el año actual con las mismas categorías
   const cy=String(new Date().getFullYear());
   if(o.vacio&&o.presupuesto&&!o.presupuesto[cy]){
@@ -271,7 +288,7 @@ function migrar(o){
 
 /* ================= estado de UI ================= */
 let U=Object.assign({view:'resumen',anio:null,mes:new Date().getMonth(),cat:null,cuotasPer:null,filtroTC:'',verTerminadas:false,open:{},abPer:null,abTC:null},readJSON(UKEY));
-U.abEdit=null;U.cuEdit=null;U._focus=null;U.gmMes=null;U.planEdit=null;U.planPer=null;U._copiado=false; // al abrir, Gasto mensual parte en el mes actual
+U.abEdit=null;U.cuEdit=null;U.compEdit=null;U.compCuotas=null;U._focus=null;U.gmMes=null;U.planEdit=null;U.planPer=null;U._copiado=false; // al abrir, Gasto mensual parte en el mes actual
 if(!U.anio||!D.presupuesto[U.anio]){const ys=years(),cy=String(new Date().getFullYear());U.anio=ys.includes(cy)?cy:ys[ys.length-1]}
 if(!U.open) U.open={};
 
@@ -281,8 +298,8 @@ const VIEWS={
   presupuesto:{t:'Gasto mensual',f:vPresupuesto},
   plan:{t:'Presupuesto',f:vPlan,after:drawPlanChart},
   sep1:null,
-  abonos:{t:'Abonos TC (1 cuota)',f:vAbonos},
-  cuotas:{t:'Compras en cuotas',f:vCuotas},
+  compras:{t:'Compras',f:vCompras},
+  abonos:{t:'Abonos',f:vAbonos},
   vacaciones:{t:'Vacaciones',f:vVacaciones},
   consorcio:{t:'Cta. Consorcio',f:vConsorcio},
   sep2:null,
@@ -465,7 +482,7 @@ const planFin=p=>perAdd(p.inicio,p.cuotas-1);
 function planEnMes(per){
   const out=[];
   PLAN().items.forEach(p=>{const k=cuotaN(p,per);if(k>=1&&k<=p.cuotas)out.push({id:p.id,n:p.nombre,cat:p.cat||'',v:planValor(p,k-1),k,c:p.cuotas,tipo:'plan'})});
-  if(PLAN().incluirCuotas!==false)D.cuotas.compras.forEach(c=>{if(cuotaEnPer(c,per)&&!cuotaPagada(c,per))out.push({n:c.item,cat:vt('cuotas'),v:valorCuotaPer(c,per),k:cuotaN(c,per),c:c.cuotas,tipo:'cuota'})});
+  if(PLAN().incluirCuotas!==false)D.cuotas.compras.forEach(c=>{if(cuotaEnPer(c,per)&&!cuotaPagada(c,per))out.push({n:c.item,cat:'Compras en cuotas',v:valorCuotaPer(c,per),k:cuotaN(c,per),c:c.cuotas,tipo:'cuota'})});
   return out;
 }
 const planMeses=()=>Array.from({length:12},(_,i)=>perAdd(curPer(),i));
@@ -495,7 +512,7 @@ function vPlan(){
       ${meses.map((p,i)=>{const l=planEnMes(p),pl=sum(l.filter(x=>x.tipo==='plan'),x=>x.v),cu=sum(l.filter(x=>x.tipo==='cuota'),x=>x.v);
         return `<tr class="${p===sel?'hl':''}"><td class="l"><button class="lnk" data-act="planSel" data-p="${p}">${perLabel(p)}</button></td><td>${dash(pl)}</td>${P.incluirCuotas!==false?`<td>${dash(cu)}</td>`:''}<td class="b">${dash(tot[i])}</td></tr>`}).join('')}
       </tbody><tfoot><tr><td class="l">Total</td><td></td>${P.incluirCuotas!==false?'<td></td>':''}<td>${money(sum(tot))}</td></tr></tfoot></table>
-      <label class="rowgap small" style="margin-top:10px"><input type="checkbox" data-ch="planInc" ${P.incluirCuotas!==false?'checked':''}> Incluir las cuotas pendientes de ${esc(vt('cuotas'))}</label>
+      <label class="rowgap small" style="margin-top:10px"><input type="checkbox" data-ch="planInc" ${P.incluirCuotas!==false?'checked':''}> Incluir las cuotas pendientes de las compras en cuotas</label>
     </div>
   </div>
   <div class="card"><div class="card-h"><h2>${e?'Editar gasto planificado':'Planificar un gasto'}</h2></div>
@@ -540,118 +557,135 @@ function drawPlanChart(){
     r.addEventListener('click',()=>{U.planPer=meses[i];render()})});
 }
 
-/* ---------- Abonos TC (1 cuota) ---------- */
-function vAbonos(){
-  const e=U.abEdit?D.abonosTC.find(a=>a.id===U.abEdit):null;
-  const per=e?e.periodo:(U.abPer||curPer()), tcSel=e?e.tarjeta:(U.abTC||D.tarjetas[0]);
-  const motivos=[...new Set(D.abonosTC.filter(a=>a.tipo==='compra').map(a=>a.motivo))].sort();
-  const pers=[...new Set(D.abonosTC.map(a=>a.periodo))].sort().reverse();
-  const cp=curPer(), compMes=sum(D.abonosTC.filter(a=>a.periodo===cp&&a.tipo==='compra'),a=>a.monto);
-  const f=U.filtroTC;
-  const groups=pers.map((p,gi)=>{
-    const it=D.abonosTC.filter(a=>a.periodo===p),comp=it.filter(a=>a.tipo==='compra'),ret=it.filter(a=>a.tipo==='retiro');
-    const cs=sum(comp,a=>a.monto),rs=sum(ret,a=>a.monto),pend=cs-rs;
-    const by=[...new Set(comp.map(a=>a.tarjeta))].map(t=>`${esc(t||'—')} ${money(sum(comp.filter(a=>a.tarjeta===t),a=>a.monto))}`).join(' · ');
-    const shown=it.filter(a=>!f||(a.tipo==='compra'&&a.tarjeta===f));
-    return `<details data-dk="ab-${p}" ${isOpen('ab-'+p,gi<2||pend!==0)?'open':''}>
-      <summary><span class="t">${perLabel(p)}</span><span class="m">Compras ${money(cs)}</span><span class="m">Retirado ${money(rs)}</span>
-      ${pend!==0?`<span class="pill pend">Pendiente ${money(pend)}</span>`:'<span class="pill ok">Cuadrado</span>'}</summary>
-      <div class="inner">
-        <div class="small muted" style="margin-bottom:6px">${by}</div>
-        <div class="scroll"><table><thead><tr><th class="l">${esc(etqTC())}</th><th class="l">Motivo</th><th>Monto</th><th></th></tr></thead><tbody>
-        ${shown.map(a=>`<tr class="${a.tipo==='retiro'?'ret':''}"><td class="l">${a.tipo==='retiro'?'<span class="pill">Retiro</span>':esc(a.tarjeta)}</td><td class="l">${esc(a.motivo)}</td><td>${a.tipo==='retiro'?'−':''}${money(a.monto)}</td>
-          <td><button class="x" data-act="abEdit" data-id="${a.id}" title="Editar">✎</button><button class="x" data-act="abDel" data-id="${a.id}" title="Eliminar">✕</button></td></tr>`).join('')||'<tr><td colspan="4" class="l empty">Sin movimientos para este filtro.</td></tr>'}
-        </tbody></table></div>
-        ${pend>0?`<div style="margin-top:10px"><button class="btn sm primary" data-act="abRetiro" data-p="${p}">Registrar retiro de ${money(pend)}</button> <span class="small muted">cuando saques el dinero de ${esc(cuenta())} para pagar</span></div>`:''}
-      </div></details>`;
-  }).join('');
-  return `<div class="kpis">
-    ${kpi('Saldo guardado en '+esc(cuenta()),money(saldoAbonosTC()),'compras en 1 cuota aún no retiradas')}
-    ${kpi('Compras de '+perLabel(cp),money(compMes),D.abonosTC.filter(a=>a.periodo===cp&&a.tipo==='compra').length+' compras')}
-  </div>
-  <div class="card"><div class="card-h"><h2>${e?'Editar movimiento':'Registrar compra en 1 cuota'}</h2></div>
-    <form data-form="abono" class="formrow">
-      <label>Mes<input type="month" name="periodo" value="${per}" required></label>
-      ${e&&e.tipo==='retiro'?'<input type="hidden" name="tarjeta" value="">':`<label>${esc(etqTC())}<select name="tarjeta">${D.tarjetas.map(t=>`<option ${t===tcSel?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`}
-      <label style="flex:1;min-width:180px">Motivo<input type="text" name="motivo" list="motivos" value="${esc(e?e.motivo:'')}" data-fk="ab-motivo" required></label>
-      <label>Monto<input type="text" inputmode="numeric" name="monto" class="num" value="${e?num(e.monto):''}" style="width:130px" required></label>
-      <button class="btn primary" type="submit">${e?'Guardar cambios':'Agregar'}</button>
-      ${e?'<button class="btn" type="button" data-act="abCancel">Cancelar</button>':''}
+/* ---------- Compras (sin cuotas / en cuotas) ---------- */
+// Compras sin cuotas: D.abonosTC {id,periodo,tarjeta,motivo,monto}. Compras en cuotas: D.cuotas.compras.
+// Toda la provisión (abonos y retiros) vive en D.cuotas.movs: {periodo,compraId,tipo:'abono'|'retiro',monto,nota,uno?}
+// uno:true = provisión de compras sin cuotas (sus retiros son por mes, sin compraId).
+const movsDe=id=>D.cuotas.movs.filter(m=>m.compraId===id);
+const abonadoDe=id=>sum(movsDe(id).filter(m=>m.tipo==='abono'),m=>m.monto);
+const compra1=id=>D.abonosTC.find(a=>a.id===id);
+const compraC=id=>D.cuotas.compras.find(c=>c.id===id);
+const nombreCompra=id=>{const a=compra1(id);if(a)return a.motivo;const c=compraC(id);return c?c.item:''};
+function mesSinCuotas(p){
+  const cs=D.abonosTC.filter(a=>a.periodo===p),ids=new Set(cs.map(a=>a.id)),u=D.cuotas.movs.filter(m=>m.uno);
+  const ab=sum(u.filter(m=>m.tipo==='abono'&&(ids.has(m.compraId)||(!m.compraId&&m.periodo===p))),m=>m.monto);
+  const ret=sum(u.filter(m=>m.tipo==='retiro'&&m.periodo===p),m=>m.monto),comp=sum(cs,a=>a.monto);
+  return{cs,comprado:comp,abonado:ab,retirado:ret,pendiente:ab-ret,falta:Math.max(0,comp-ab)};
+}
+const opcTarjetas=sel=>D.tarjetas.map(t=>`<option ${t===sel?'selected':''}>${esc(t)}</option>`).join('');
+function vCompras(){
+  const tab=U.compTab==='cuotas'?'cuotas':'uno',ed=U.compEdit;
+  const e1=ed&&ed.t==='uno'?compra1(ed.id):null,ec=ed&&ed.t==='cuotas'?compraC(ed.id):null,ee=e1||ec;
+  const abs=ee?movsDe(ee.id).filter(m=>m.tipo==='abono'):[],ini=abs[0];
+  const motivos=[...new Set(D.abonosTC.map(a=>a.motivo).concat(D.cuotas.compras.map(c=>c.item)))].filter(Boolean).sort();
+  const nc=ec?ec.cuotas:e1?1:(U.compCuotas||1);
+  const cp=curPer(),mesAct=mesSinCuotas(cp);
+  const cs=D.cuotas.compras.map(c=>({c,i:compraInfo(c)})),activas=cs.filter(x=>!x.i.terminada);
+  const form=`<div class="card"><div class="card-h"><h2>${ee?'Editar compra':'Registrar compra'}</h2></div>
+    <form data-form="compra2" class="formrow">
+      <label>Mes<input type="month" name="periodo" value="${e1?e1.periodo:ec?(ec.periodo||(ini&&ini.periodo)||ec.inicio):(U.abPer||cp)}" required></label>
+      <label>${esc(etqTC())}<select name="tarjeta"><option value="">—</option>${opcTarjetas(e1?e1.tarjeta:ec?ec.tarjeta:(U.abTC||D.tarjetas[0]))}</select></label>
+      <label style="flex:1;min-width:160px">Descripción<input type="text" name="motivo" list="motivos" value="${esc(e1?e1.motivo:ec?ec.item:'')}" data-fk="comp-motivo" required></label>
+      <label>Monto total<input type="text" inputmode="numeric" class="num" name="monto" value="${e1?num(e1.monto):ec?num(ec.montoCompra):''}" style="width:120px" required></label>
+      <label>Cuotas<input type="number" name="cuotas" min="${ec?2:1}" max="72" value="${nc}" style="width:70px" ${e1?'disabled':''} required></label>
+      <label>Abono${abs.length>1?' inicial':''}<input type="text" inputmode="numeric" class="num" name="abono" value="${ini?num(ini.monto):''}" placeholder="0" style="width:110px"></label>
+      <span class="solo-cuotas formrow" style="${nc>1?'':'display:none'}">
+        <label>Primera cuota<input type="month" name="inicio" value="${ec?ec.inicio:perAdd(cp,1)}"></label>
+        <label>Valor cuota<input type="text" inputmode="numeric" class="num" name="valorCuota" value="${ec?num(ec.valorCuota):''}" placeholder="auto" style="width:100px"></label>
+        <label>Valor 1ª cuota<input type="text" inputmode="numeric" class="num" name="primeraCuota" value="${ec&&ec.primeraCuota!=null?num(ec.primeraCuota):''}" placeholder="igual" style="width:100px"></label>
+      </span>
+      <button class="btn primary" type="submit">${ee?'Guardar cambios':'Agregar'}</button>
+      ${ee?'<button class="btn" type="button" data-act="compCancel">Cancelar</button>':''}
     </form>
     <datalist id="motivos">${motivos.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
-  </div>
-  <div class="card"><div class="card-h"><h2>Movimientos por mes</h2>
-    <label class="rowgap small">${esc(etqTC())} <select data-ch="filtroTC"><option value="">Todas</option>${D.tarjetas.map(t=>`<option ${t===f?'selected':''}>${esc(t)}</option>`).join('')}</select></label></div>
-    ${groups||'<div class="empty">Sin registros.</div>'}
+    <div class="note">${ee?(abs.length>1?`Esta compra tiene ${abs.length} abonos: aquí cambias solo el primero; los demás se editan en ${esc(vt('abonos'))}.`:`El abono se actualiza también en ${esc(vt('abonos'))}.`)
+      :`Con <b>1 cuota</b> es una compra sin cuotas. El <b>abono</b> es lo que apartas ahora en ${esc(cuenta())} para pagarla: queda registrado y conectado en ${esc(vt('abonos'))}.`}</div>
   </div>`;
+  let lista;
+  if(tab==='uno'){
+    const f=U.filtroTC,pers=[...new Set(D.abonosTC.map(a=>a.periodo))].sort().reverse();
+    lista=`<div class="card"><div class="card-h"><h2>Compras sin cuotas</h2>
+      <label class="rowgap small">${esc(etqTC())} <select data-ch="filtroTC"><option value="">Todas</option>${opcTarjetas(f)}</select></label></div>
+      ${pers.map((p,gi)=>{const s=mesSinCuotas(p),shown=s.cs.filter(a=>!f||a.tarjeta===f);
+        return `<details data-dk="cp-${p}" ${isOpen('cp-'+p,gi<2)?'open':''}><summary><span class="t">${perLabel(p)}</span><span class="m">Compras ${money(s.comprado)}</span><span class="m">Abonado ${money(s.abonado)}</span>
+          ${s.falta?`<span class="pill pend">Falta abonar ${money(s.falta)}</span>`:'<span class="pill ok">Abonado</span>'}</summary>
+          <div class="inner"><div class="scroll"><table><thead><tr><th class="l">${esc(etqTC())}</th><th class="l">Descripción</th><th>Monto</th><th>Abonado</th><th></th></tr></thead><tbody>
+          ${shown.map(a=>{const ab=abonadoDe(a.id);return `<tr><td class="l">${esc(a.tarjeta||'—')}</td><td class="l">${esc(a.motivo)}</td><td>${money(a.monto)}</td><td class="${ab<a.monto?'neg':''}">${money(ab)}</td>
+            <td><button class="btn sm" data-act="compAbono" data-id="${a.id}">+ Abono</button><button class="x" data-act="compEdit" data-t="uno" data-id="${a.id}" title="Editar">✎</button><button class="x" data-act="compDel" data-t="uno" data-id="${a.id}" title="Eliminar">✕</button></td></tr>`}).join('')||'<tr><td colspan="5" class="l empty">Sin compras para este filtro.</td></tr>'}
+          </tbody></table></div></div></details>`}).join('')||'<div class="empty">Aún no hay compras sin cuotas.</div>'}
+    </div>`;
+  }else{
+    const ver=cs.filter(x=>U.verTerminadas||!x.i.terminada),nTerm=cs.length-activas.length;
+    lista=`<div class="card"><div class="card-h"><h2>Compras en cuotas</h2>
+      <label class="rowgap small"><input type="checkbox" data-ch="verTerminadas" ${U.verTerminadas?'checked':''}> Mostrar terminadas (${nTerm})</label></div>
+      <div class="scroll" data-sk="cu"><table><thead><tr><th class="l">Compra</th><th class="l">Período</th><th class="l">Avance</th><th>Valor cuota</th><th>Monto</th><th>Abonado</th><th>Reservado</th><th>Deuda restante</th><th>Falta abonar</th><th></th></tr></thead><tbody>
+      ${ver.map(({c,i})=>`<tr><td class="l b">${esc(c.item)}${c.tarjeta?`<div class="small muted">${esc(c.tarjeta)}</div>`:''}</td><td class="l">${perShort(c.inicio)} → ${perShort(i.fin)}</td>
+        <td class="l"><span class="prog"><i style="width:${(i.pagadas/c.cuotas*100).toFixed(0)}%"></i></span>${i.pagadas}/${c.cuotas}</td>
+        <td>${money(c.valorCuota)}${c.primeraCuota!=null?`<div class="small muted">1ª: ${money(c.primeraCuota)}</div>`:''}</td><td>${money(c.montoCompra)}</td><td>${money(i.abon)}</td><td class="b">${money(i.reservado)}</td><td>${money(i.deuda)}</td>
+        <td class="${i.falta?'neg':''}">${money(i.falta)}</td>
+        <td><button class="btn sm" data-act="compAbono" data-id="${c.id}">+ Abono</button><button class="x" data-act="compEdit" data-t="cuotas" data-id="${c.id}" title="Editar">✎</button><button class="x" data-act="compDel" data-t="cuotas" data-id="${c.id}" title="Eliminar">✕</button></td></tr>`).join('')||'<tr><td colspan="10" class="l empty">Sin compras en cuotas activas.</td></tr>'}
+      </tbody></table></div>
+    </div>`;
+  }
+  return `<div class="kpis">
+    ${kpi('Compras sin cuotas · '+perLabel(cp),money(mesAct.comprado),mesAct.cs.length+' compras')}
+    ${kpi('Compras en cuotas activas',String(activas.length),'deuda restante '+money(sum(activas,x=>x.i.deuda)))}
+    ${kpi('Falta abonar',money(mesAct.falta+sum(cs,x=>x.i.falta)),'compras aún no provisionadas')}
+  </div>
+  <div class="chips"><button class="chip ${tab==='uno'?'on':''}" data-act="compTab" data-t="uno">Sin cuotas</button><button class="chip ${tab==='cuotas'?'on':''}" data-act="compTab" data-t="cuotas">En cuotas (${activas.length})</button></div>
+  ${form}${lista}`;
 }
 
-/* ---------- Compras en cuotas ---------- */
-function vCuotas(){
-  const per=U.cuotasPer||curPer();
-  const cs=D.cuotas.compras.map(c=>({c,i:compraInfo(c)}));
-  const due=cs.filter(x=>cuotaEnPer(x.c,per));
-  const dueTot=sum(due,x=>valorCuotaPer(x.c,per)), duePend=sum(due.filter(x=>!cuotaPagada(x.c,per)),x=>valorCuotaPer(x.c,per));
-  const e=U.cuEdit?D.cuotas.compras.find(c=>c.id===U.cuEdit):null;
-  const lista=cs.filter(x=>U.verTerminadas||!x.i.terminada);
-  const nTerm=cs.filter(x=>x.i.terminada).length;
-  const movs=[...D.cuotas.movs].sort((a,b)=>b.periodo.localeCompare(a.periodo));
-  const cname=id=>esc(D.cuotas.compras.find(c=>c.id===id)?.item||'—');
+/* ---------- Abonos (provisión: abonos y retiros) ---------- */
+function vAbonos(){
+  const per=U.abPer2||curPer(),s1=mesSinCuotas(per);
+  const cs=D.cuotas.compras.map(c=>({c,i:compraInfo(c)})),due=cs.filter(x=>cuotaEnPer(x.c,per));
+  const duePend=sum(due.filter(x=>!cuotaPagada(x.c,per)),x=>valorCuotaPer(x.c,per));
+  const enMes=t=>sum(D.cuotas.movs.filter(m=>m.periodo===per&&m.tipo===t),m=>m.monto);
+  const desde=perAdd(curPer(),-2);
+  const opc1=D.abonosTC.filter(a=>a.periodo>=desde||abonadoDe(a.id)<a.monto&&a.periodo>=perAdd(curPer(),-12)).sort((a,b)=>b.periodo.localeCompare(a.periodo));
+  const opcC=cs.filter(x=>!x.i.terminada);
+  const fl=U.movFiltro||'todos',movs=D.cuotas.movs.filter(m=>fl==='todos'||(fl==='uno'?m.uno:!m.uno));
+  const pers=[...new Set(movs.map(m=>m.periodo))].sort().reverse();
   return `<div class="kpis">
-    ${kpi('Saldo guardado en '+esc(cuenta()),money(saldoCuotas()),'abonos − retiros')}
-    ${kpi('Cuotas de '+perLabel(per),money(dueTot),duePend?`pendiente de retirar ${money(duePend)}`:'todo retirado')}
-    ${kpi('Deuda en cuotas restante',money(sum(cs,x=>x.i.deuda)),'cuotas por pagar')}
-    ${kpi('Falta por guardar',money(sum(cs,x=>x.i.falta)),'deuda no cubierta por el saldo')}
-  </div>
-  <div class="card"><div class="card-h"><h2>Cuotas del mes</h2>
-    <div class="rowgap"><input type="month" value="${per}" data-ch="cuotasPer">${duePend?`<button class="btn sm primary" data-act="retTodas">Retirar todas las pendientes (${money(duePend)})</button>`:''}</div></div>
-    ${due.length?`<div class="scroll"><table><thead><tr><th class="l">Compra</th><th>Cuota</th><th>Valor cuota</th><th class="l">Estado</th><th></th></tr></thead><tbody>
-    ${due.map(({c})=>{const k=cuotaN(c,per);const ok=cuotaPagada(c,per);
-      return `<tr><td class="l">${esc(c.item)}</td><td>${k} de ${c.cuotas}</td><td>${money(valorCuotaK(c,k))}</td><td class="l">${ok?'<span class="pill ok">Retirada</span>':'<span class="pill pend">Pendiente</span>'}</td>
-      <td>${ok?'':`<button class="btn sm" data-act="retCuota" data-c="${c.id}">Registrar retiro</button>`}</td></tr>`}).join('')}
-    </tbody></table></div>`:'<div class="empty">No hay cuotas en este mes.</div>'}
-  </div>
-  <div class="card"><div class="card-h"><h2>Compras</h2>
-    <label class="rowgap small"><input type="checkbox" data-ch="verTerminadas" ${U.verTerminadas?'checked':''}> Mostrar terminadas (${nTerm})</label></div>
-    <div class="scroll" data-sk="cu"><table><thead><tr><th class="l">Compra</th><th class="l">Período</th><th class="l">Avance</th><th>Valor cuota</th><th>Monto compra</th><th>Abonado</th><th>Retirado</th><th>Reservado</th><th>Deuda restante</th><th>Falta guardar</th><th></th></tr></thead><tbody>
-    ${lista.map(({c,i})=>`<tr><td class="l b">${esc(c.item)}</td><td class="l">${perShort(c.inicio)} → ${perShort(i.fin)}</td>
-      <td class="l"><span class="prog"><i style="width:${(i.pagadas/c.cuotas*100).toFixed(0)}%"></i></span>${i.pagadas}/${c.cuotas}</td>
-      <td>${money(c.valorCuota)}${c.primeraCuota!=null?`<div class="small muted">1ª: ${money(c.primeraCuota)}</div>`:''}</td><td>${money(c.montoCompra)}</td><td>${money(i.abon)}</td><td>${money(i.ret)}</td><td class="b">${money(i.reservado)}</td><td>${money(i.deuda)}</td>
-      <td class="${i.falta?'neg':''}">${money(i.falta)}</td>
-      <td><button class="btn sm" data-act="cuAbono" data-c="${c.id}">+ Abono</button><button class="x" data-act="cuEdit" data-c="${c.id}" title="Editar">✎</button><button class="x" data-act="cuDel" data-c="${c.id}" title="Eliminar">✕</button></td></tr>`).join('')||'<tr><td colspan="11" class="l empty">Sin compras activas.</td></tr>'}
-    </tbody></table></div>
+    ${kpi('Provisionado en '+esc(cuenta()),money(saldoAbonosTC()+saldoCuotas()),'sin cuotas '+money(saldoAbonosTC())+' · en cuotas '+money(saldoCuotas()))}
+    ${kpi('Abonado en '+perLabel(per),money(enMes('abono')),'&nbsp;')}
+    ${kpi('Retirado en '+perLabel(per),money(enMes('retiro')),'&nbsp;')}
   </div>
   <div class="two">
-    <div class="card"><div class="card-h"><h2>${e?'Editar compra':'Nueva compra en cuotas'}</h2></div>
-      <form data-form="compra" class="formrow">
-        <label style="flex:1;min-width:160px">Compra<input type="text" name="item" value="${esc(e?.item||'')}" required></label>
-        <label>N° cuotas<input type="number" name="cuotas" min="1" max="72" value="${e?.cuotas||12}" style="width:80px" required></label>
-        <label>Monto compra<input type="text" inputmode="numeric" class="num" name="montoCompra" value="${e?num(e.montoCompra):''}" style="width:120px" required></label>
-        <label>Valor cuota<input type="text" inputmode="numeric" class="num" name="valorCuota" value="${e?num(e.valorCuota):''}" placeholder="auto" style="width:110px"></label>
-        <label>Valor 1ª cuota<input type="text" inputmode="numeric" class="num" name="primeraCuota" value="${e&&e.primeraCuota!=null?num(e.primeraCuota):''}" placeholder="igual" style="width:110px"></label>
-        <label>Primera cuota<input type="month" name="inicio" value="${e?.inicio||perAdd(curPer(),1)}" required></label>
-        ${e?'':`<label>Abono inicial<input type="text" inputmode="numeric" class="num" name="abono" placeholder="= monto compra" style="width:120px"></label>
-        <label>Mes del abono<input type="month" name="perAbono" value="${curPer()}"></label>`}
-        <button class="btn primary" type="submit">${e?'Guardar cambios':'Agregar compra'}</button>
-        ${e?'<button class="btn" type="button" data-act="cuCancel">Cancelar</button>':''}
-      </form>
-      <div class="note">El abono inicial es lo que depositas en ${esc(cuenta())} al comprar. Cada mes registras el retiro de la cuota para pagarla.</div>
-    </div>
-    <div class="card"><div class="card-h"><h2>Movimiento manual</h2></div>
-      <form data-form="movCuota" class="formrow">
+    <div class="card"><div class="card-h"><h2>Registrar abono</h2></div>
+      <form data-form="abono2" class="formrow">
         <label>Mes<input type="month" name="periodo" value="${curPer()}" required></label>
-        <label>Tipo<select name="tipo"><option value="abono">Abono (+)</option><option value="retiro">Retiro (−)</option></select></label>
-        <label>Compra<select name="compraId"><option value="">— Sin compra —</option>${D.cuotas.compras.map(c=>`<option value="${c.id}">${esc(c.item)}</option>`).join('')}</select></label>
+        <label style="flex:1;min-width:180px">Compra<select name="compraId" required>
+          <option value="" disabled selected>Elige la compra…</option>
+          ${opc1.length?`<optgroup label="Sin cuotas">${opc1.map(a=>`<option value="${a.id}">${esc(perShort(a.periodo)+' · '+a.motivo+' · '+money(a.monto))}</option>`).join('')}</optgroup>`:''}
+          ${opcC.length?`<optgroup label="En cuotas">${opcC.map(({c})=>`<option value="${c.id}">${esc(c.item+' · '+money(c.montoCompra))}</option>`).join('')}</optgroup>`:''}
+          <option value="_ninguna">Sin compra asociada</option></select></label>
         <label>Monto<input type="text" inputmode="numeric" class="num" name="monto" style="width:110px" required></label>
-        <label style="flex:1;min-width:120px">Nota<input type="text" name="nota"></label>
-        <button class="btn" type="submit">Agregar</button>
+        <label style="flex:1;min-width:100px">Nota<input type="text" name="nota"></label>
+        <button class="btn primary" type="submit">Abonar</button>
       </form>
+      <div class="note">El abono queda conectado a la compra y se ve también en ${esc(vt('compras'))}.</div>
+    </div>
+    <div class="card"><div class="card-h"><h2>Retiros para pagar</h2><input type="month" value="${per}" data-ch="abPer2" aria-label="Mes"></div>
+      <div class="small muted" style="margin-bottom:6px">Compras sin cuotas de ${perLabel(per)}</div>
+      <div class="rowgap" style="justify-content:space-between;margin-bottom:14px"><span>Abonado ${money(s1.abonado)} · retirado ${money(s1.retirado)}</span>
+        ${s1.pendiente>0?`<button class="btn sm primary" data-act="abRetiro" data-p="${per}">Registrar retiro de ${money(s1.pendiente)}</button>`:s1.abonado?'<span class="pill ok">Retirado</span>':''}</div>
+      <div class="small muted" style="margin-bottom:6px">Cuotas de ${perLabel(per)}</div>
+      ${due.length?`<table><tbody>${due.map(({c})=>{const k=cuotaN(c,per),ok=cuotaPagada(c,per);
+        return `<tr><td class="l">${esc(c.item)}<div class="small muted">cuota ${k} de ${c.cuotas}</div></td><td>${money(valorCuotaK(c,k))}</td><td>${ok?'<span class="pill ok">Retirada</span>':`<button class="btn sm" data-act="retCuota" data-c="${c.id}">Registrar retiro</button>`}</td></tr>`}).join('')}</tbody></table>
+        ${duePend?`<button class="btn sm primary" data-act="retTodas" style="margin-top:10px">Retirar todas las pendientes (${money(duePend)})</button>`:''}`:'<div class="empty" style="padding:4px 0">No hay cuotas este mes.</div>'}
     </div>
   </div>
-  <div class="card"><details data-dk="cu-hist" ${isOpen('cu-hist',false)?'open':''}><summary><span class="t">Historial de movimientos</span><span class="m">${movs.length} movimientos · saldo ${money(saldoCuotas())}</span></summary>
-    <div class="inner scroll"><table><thead><tr><th class="l">Mes</th><th class="l">Compra</th><th class="l">Tipo</th><th>Monto</th><th class="l">Nota</th><th></th></tr></thead><tbody>
-    ${movs.map(m=>`<tr class="${m.tipo==='retiro'?'ret':''}"><td class="l">${perLabel(m.periodo)}</td><td class="l">${cname(m.compraId)}</td><td class="l">${m.tipo==='abono'?'Abono':'Retiro'}</td><td>${m.tipo==='retiro'?'−':''}${money(m.monto)}</td><td class="l">${esc(m.nota)}</td><td><button class="x" data-act="movDel" data-id="${m.id}">✕</button></td></tr>`).join('')}
-    </tbody></table></div></details></div>`;
+  <div class="card"><div class="card-h"><h2>Movimientos</h2>
+    <div class="chips" style="margin:0">${[['todos','Todos'],['uno','Sin cuotas'],['cuotas','En cuotas']].map(([k,l])=>`<button class="chip ${fl===k?'on':''}" data-act="movFiltro" data-f="${k}">${l}</button>`).join('')}</div></div>
+    ${pers.map((p,gi)=>{const ms=movs.filter(m=>m.periodo===p),ab=sum(ms.filter(m=>m.tipo==='abono'),m=>m.monto),re=sum(ms.filter(m=>m.tipo==='retiro'),m=>m.monto);
+      return `<details data-dk="mv-${p}" ${isOpen('mv-'+p,gi<2)?'open':''}><summary><span class="t">${perLabel(p)}</span><span class="m">Abonos ${money(ab)}</span><span class="m">Retiros ${money(re)}</span></summary>
+      <div class="inner"><div class="scroll"><table><tbody>${ms.map(m=>`<tr class="${m.tipo==='retiro'?'ret':''}"><td class="l">${m.tipo==='abono'?'<span class="pill ok">Abono</span>':'<span class="pill">Retiro</span>'}</td>
+        <td class="l">${esc(m.compraId?nombreCompra(m.compraId)||'(compra eliminada)':m.tipo==='retiro'&&m.uno?'Pago tarjeta':'Sin compra')}<div class="small muted">${m.uno?'sin cuotas':'en cuotas'}${m.nota?' · '+esc(m.nota):''}</div></td>
+        <td>${m.tipo==='retiro'?'−':''}${money(m.monto)}</td>
+        <td><button class="x" data-act="movEdit" data-id="${m.id}" title="Cambiar monto">✎</button><button class="x" data-act="movDel" data-id="${m.id}" title="Eliminar">✕</button></td></tr>`).join('')}</tbody></table></div></div></details>`}).join('')||'<div class="empty">Sin movimientos.</div>'}
+  </div>`;
 }
 
 /* ---------- Vacaciones ---------- */
@@ -680,9 +714,9 @@ function vVacaciones(){
 function vConsorcio(){
   const calc=saldoConsorcio();
   const rows=[
-    {n:esc(vt('cuotas')),v:saldoCuotas(),go:'cuotas',d:'reservado para pagar cuotas'},
+    {n:esc(vt('abonos'))+' · compras en cuotas',v:saldoCuotas(),go:'abonos',d:'reservado para pagar cuotas'},
     {n:esc(vt('vacaciones')),v:totalVac(),go:'vacaciones',d:'abonos del grupo familiar'},
-    {n:esc(vt('abonos')),v:saldoAbonosTC(),go:'abonos',d:'compras del mes por pagar'},
+    {n:esc(vt('abonos'))+' · compras sin cuotas',v:saldoAbonosTC(),go:'abonos',d:'compras por pagar a la tarjeta'},
   ].filter(r=>visible(r.go)||r.v);
   const all=rows.map(r=>r.v).concat(D.fondos.map(f=>f.monto||0));
   const mx=Math.max(...all.map(Math.abs),1);
@@ -745,7 +779,7 @@ function vAjustes(){
   </div>
   ${vDrive()}
   <div class="card"><div class="card-h"><h2>Exportar a Excel</h2></div>
-    <p class="small" style="margin-top:0">Descarga un archivo Excel (.xlsx) con una hoja por sección: ${esc(vt('presupuesto'))} de cada año, ${esc(vt('plan'))}, ${esc(vt('abonos'))}, ${esc(vt('cuotas'))} y sus movimientos, ${esc(vt('vacaciones'))}, ${esc(vt('consorcio'))} e ${esc(vt('inversiones'))}.</p>
+    <p class="small" style="margin-top:0">Descarga un archivo Excel (.xlsx) con una hoja por sección: ${esc(vt('presupuesto'))} de cada año, ${esc(vt('plan'))}, ${esc(vt('compras'))}, ${esc(vt('abonos'))}, ${esc(vt('vacaciones'))}, ${esc(vt('consorcio'))} e ${esc(vt('inversiones'))}.</p>
     <button class="btn primary" data-act="xlsx">Descargar Excel</button>
   </div>
   <div class="card"><div class="card-h"><h2>Configuración</h2></div>
@@ -765,7 +799,7 @@ function vAjustes(){
 /* ---------- Configuración ---------- */
 function vConfig(){
   const secs=Object.keys(VIEWS).filter(k=>VIEWS[k]&&k!=='config');
-  const usos=t=>D.abonosTC.filter(a=>a.tarjeta===t).length;
+  const usos=t=>D.abonosTC.filter(a=>a.tarjeta===t).length+D.cuotas.compras.filter(c=>c.tarjeta===t).length;
   const cats=yearCats(U.anio), ap=D.vacaciones.aportantes;
   return `<div class="two">
   <div class="card"><div class="card-h"><h2>Seguridad</h2></div>${vSeguridad()}</div>
@@ -782,7 +816,7 @@ function vConfig(){
     <p class="small" style="margin-top:0">Nombre de la cuenta donde guardas la plata de cuotas, abonos y fondos. Se usa en todos los textos.</p>
     <input type="text" value="${esc(cuenta())}" data-ch="cfgCuenta" data-fk="cfg-cuenta" style="width:100%">
   </div>
-  <div class="card"><div class="card-h"><h2>${esc(vt('abonos'))}</h2></div>
+  <div class="card"><div class="card-h"><h2>Tarjetas de ${esc(vt('compras'))}</h2></div>
     <label class="formrow" style="margin-bottom:12px"><span class="small muted">Nombre de la columna</span><input type="text" value="${esc(etqTC())}" data-ch="cfgEtqTC" data-fk="cfg-etq" placeholder="Tarjeta"></label>
     <table><thead><tr><th class="l">${esc(etqTC())}</th><th>Registros</th><th></th></tr></thead><tbody>
     ${D.tarjetas.map((t,i)=>`<tr><td class="l"><input class="name" type="text" value="${esc(t)}" data-ch="tcName" data-i="${i}" data-fk="tc:${i}"></td><td class="muted">${usos(t)}</td>
@@ -1076,19 +1110,18 @@ function libroExcel(){
         const der=i<ms.length?[perLabel(ms[i]),sum(planEnMes(ms[i]),x=>x.v)]:i===ms.length?[B('Total 12 meses'),BN(sum(ms,m=>sum(planEnMes(m),x=>x.v)))]:['',''];
         return [...izq,'',...der]})]});
   }
-  if(usa('abonos')||D.abonosTC.length){
-    const ab=[...D.abonosTC].sort((a,b)=>a.periodo.localeCompare(b.periodo));
-    S.push({name:vt('abonos'),widths:[16,10,16,34,13],rows:[H(['Mes','Tipo',etqTC(),'Motivo','Monto']),
-      ...ab.map(a=>[perLabel(a.periodo),a.tipo==='retiro'?'Retiro':'Compra',a.tarjeta||'',a.motivo||'',a.tipo==='retiro'?-a.monto:a.monto]),
-      [B('Saldo guardado'),'','','',BN(saldoAbonosTC())]]});
+  if(D.abonosTC.length||D.cuotas.compras.length){
+    const comp=[...D.abonosTC.map(a=>({p:a.periodo,t:'Sin cuotas',tar:a.tarjeta,d:a.motivo,m:a.monto,n:1,vc:a.monto,ab:abonadoDe(a.id),deuda:null})),
+      ...D.cuotas.compras.map(c=>{const i=compraInfo(c);return{p:c.periodo||c.inicio,t:'En cuotas',tar:c.tarjeta,d:c.item,m:c.montoCompra,n:c.cuotas,vc:c.valorCuota,ab:i.abon,deuda:i.deuda}})]
+      .sort((a,b)=>a.p.localeCompare(b.p));
+    S.push({name:vt('compras'),widths:[16,11,16,32,13,8,12,12,14],rows:[H(['Mes','Tipo',etqTC(),'Descripción','Monto','Cuotas','Valor cuota','Abonado','Deuda restante']),
+      ...comp.map(x=>[perLabel(x.p),x.t,x.tar||'',x.d||'',x.m,x.n,x.vc,x.ab,x.deuda])]});
   }
-  if(usa('cuotas')||D.cuotas.compras.length){
-    S.push({name:vt('cuotas'),widths:[24,14,10,12,13,14,12,12,12,14,13],rows:[H(['Compra','Primera cuota','N° cuotas','Valor cuota','Valor 1ª cuota','Monto compra','Abonado','Retirado','Reservado','Deuda restante','Falta guardar']),
-      ...D.cuotas.compras.map(c=>{const i=compraInfo(c);return[c.item,perLabel(c.inicio),c.cuotas,c.valorCuota,c.primeraCuota!=null?c.primeraCuota:null,c.montoCompra,i.abon,i.ret,i.reservado,i.deuda,i.falta]}),
-      [B('Total'),'','','','','','','',BN(saldoCuotas()),BN(sum(D.cuotas.compras,c=>compraInfo(c).deuda)),'']]});
-    const cn=id=>(D.cuotas.compras.find(c=>c.id===id)||{}).item||'';
-    S.push({name:'Movimientos '+vt('cuotas'),widths:[16,24,10,13,34],rows:[H(['Mes','Compra','Tipo','Monto','Nota']),
-      ...[...D.cuotas.movs].sort((a,b)=>a.periodo.localeCompare(b.periodo)).map(m=>[perLabel(m.periodo),cn(m.compraId),m.tipo==='abono'?'Abono':'Retiro',m.tipo==='retiro'?-m.monto:m.monto,m.nota||''])]});
+  if(D.cuotas.movs.length){
+    S.push({name:vt('abonos'),widths:[16,9,11,32,13,30],rows:[H(['Mes','Tipo','Clase','Compra','Monto','Nota']),
+      ...[...D.cuotas.movs].sort((a,b)=>a.periodo.localeCompare(b.periodo)).map(m=>[perLabel(m.periodo),m.tipo==='abono'?'Abono':'Retiro',m.uno?'Sin cuotas':'En cuotas',
+        m.compraId?nombreCompra(m.compraId):(m.tipo==='retiro'&&m.uno?'Pago tarjeta':''),m.tipo==='retiro'?-m.monto:m.monto,m.nota||'']),
+      [B('Saldo provisionado'),'','','',BN(saldoAbonosTC()+saldoCuotas()),'']]});
   }
   if(usa('vacaciones')||D.vacaciones.abonos.length){
     const ap=D.vacaciones.aportantes;
@@ -1099,7 +1132,7 @@ function libroExcel(){
   if(usa('consorcio')){
     const real=D.saldoReal&&D.saldoReal.monto;
     S.push({name:vt('consorcio'),widths:[34,15],rows:[H(['Concepto','Monto']),
-      [vt('cuotas'),saldoCuotas()],[vt('vacaciones'),totalVac()],[vt('abonos'),saldoAbonosTC()],
+      [vt('abonos')+' · compras en cuotas',saldoCuotas()],[vt('vacaciones'),totalVac()],[vt('abonos')+' · compras sin cuotas',saldoAbonosTC()],
       ...D.fondos.map(f=>[f.nombre+' (fondo)',f.monto||0]),
       [B('Saldo calculado'),BN(saldoConsorcio())],[],
       ...(real!=null?[['Saldo real según cartola'+(D.saldoReal.fecha?' ('+dateLabel(D.saldoReal.fecha)+')':''),real],['Diferencia',real-saldoConsorcio()]]:[])]});
@@ -1276,6 +1309,58 @@ Object.assign(CH,{
   planInc:t=>{PLAN().incluirCuotas=t.checked;commit()},
 });
 
+/* ================= Compras y Abonos (conectados) ================= */
+Object.assign(FORM,{
+  compra2:f=>{
+    const d=Object.fromEntries(new FormData(f)),ed=U.compEdit;
+    const mto=parseNum(d.monto);if(!mto||Number.isNaN(mto)||mto<0){alert('Monto no válido');return}
+    const ab=parseNum(d.abono);if(Number.isNaN(ab)||(ab!=null&&ab<0)){alert('Abono no válido');return}
+    const n=ed?(ed.t==='uno'?1:Math.max(2,parseInt(d.cuotas,10)||2)):Math.max(1,parseInt(d.cuotas,10)||1);
+    const motivo=d.motivo.trim(),per=d.periodo;let id;
+    if(n===1){
+      if(ed){const a=compra1(ed.id);Object.assign(a,{periodo:per,tarjeta:d.tarjeta,motivo,monto:mto});id=a.id}
+      else{id=nid('a');D.abonosTC.push({id,periodo:per,tipo:'compra',tarjeta:d.tarjeta,motivo,monto:mto});U.open['cp-'+per]=true;U.compTab='uno'}
+    }else{
+      const pc=parseNum(d.primeraCuota);if(Number.isNaN(pc)){alert('Valor de la 1ª cuota no válido');return}
+      let vc=parseNum(d.valorCuota);if(vc==null)vc=pc!=null?Math.round((mto-pc)/(n-1)):Math.round(mto/n);if(Number.isNaN(vc)){alert('Valor cuota no válido');return}
+      const o={item:motivo,tarjeta:d.tarjeta,periodo:per,inicio:d.inicio||perAdd(per,1),cuotas:n,montoCompra:mto,valorCuota:vc};
+      if(ed){const c=compraC(ed.id);Object.assign(c,o);if(pc!=null)c.primeraCuota=pc;else delete c.primeraCuota;id=c.id}
+      else{id=nid('q');const c=Object.assign({id},o);if(pc!=null)c.primeraCuota=pc;D.cuotas.compras.push(c);U.compTab='cuotas'}
+    }
+    // abono conectado: es el primer abono de la compra
+    const m0=movsDe(id).find(m=>m.tipo==='abono');
+    if(ab){if(m0)m0.monto=ab;else D.cuotas.movs.push(Object.assign({id:nid('b'),periodo:per,compraId:id,tipo:'abono',monto:ab,nota:'Abono al comprar'},n===1?{uno:true}:{}))}
+    else if(m0&&ed)D.cuotas.movs.splice(D.cuotas.movs.indexOf(m0),1);
+    if(!ed){U.abPer=per;U.abTC=d.tarjeta;U._focus='comp-motivo'}
+    U.compEdit=null;U.compCuotas=null;commit()},
+  abono2:f=>{const d=Object.fromEntries(new FormData(f)),v=parseNum(d.monto);if(!v||Number.isNaN(v)||v<0){alert('Monto no válido');return}
+    if(!d.compraId){alert('Elige la compra a la que corresponde el abono.');return}
+    const id=d.compraId==='_ninguna'?null:d.compraId;
+    D.cuotas.movs.push(Object.assign({id:nid('b'),periodo:d.periodo,compraId:id,tipo:'abono',monto:v,nota:(d.nota||'').trim()},id&&compra1(id)?{uno:true}:{}));commit()},
+});
+Object.assign(ACT,{
+  compTab:d=>{U.compTab=d.t;U.compEdit=null;render()},
+  compEdit:d=>{U.compEdit={t:d.t,id:d.id};render();document.querySelector('form[data-form="compra2"]').scrollIntoView({behavior:'smooth',block:'center'})},
+  compCancel:()=>{U.compEdit=null;render()},
+  compDel:d=>{const uno=d.t==='uno',x=uno?compra1(d.id):compraC(d.id),ms=movsDe(d.id);
+    if(!confirm(`¿Eliminar "${uno?x.motivo:x.item}" (${money(uno?x.monto:x.montoCompra)})${ms.length?` y sus ${ms.length} abonos/retiros en ${vt('abonos')}? El saldo provisionado cambiará`:''}?`))return;
+    const arr=uno?D.abonosTC:D.cuotas.compras;arr.splice(arr.indexOf(x),1);D.cuotas.movs=D.cuotas.movs.filter(m=>m.compraId!==d.id);if(U.compEdit&&U.compEdit.id===d.id)U.compEdit=null;commit()},
+  compAbono:d=>{const a=compra1(d.id),c=a?null:compraC(d.id),falta=a?Math.max(0,a.monto-abonadoDe(a.id)):compraInfo(c).falta;
+    const v=askNum(`Abono para "${a?a.motivo:c.item}":`,falta||null);if(v==null||v<=0)return;
+    D.cuotas.movs.push(Object.assign({id:nid('b'),periodo:curPer(),compraId:d.id,tipo:'abono',monto:v,nota:''},a?{uno:true}:{}));commit()},
+  abRetiro:d=>{const s=mesSinCuotas(d.p);const v=askNum(`Monto retirado de ${cuenta()} para pagar las compras sin cuotas de ${perLabel(d.p)}:`,s.pendiente);if(v==null||v<=0)return;
+    D.cuotas.movs.push({id:nid('b'),periodo:d.p,compraId:null,uno:true,tipo:'retiro',monto:v,nota:''});commit()},
+  retCuota:d=>{const c=compraC(d.c),per=U.abPer2||curPer();D.cuotas.movs.push({id:nid('b'),periodo:per,compraId:c.id,tipo:'retiro',monto:valorCuotaPer(c,per),nota:''});commit()},
+  retTodas:()=>{const per=U.abPer2||curPer();const p=D.cuotas.compras.filter(c=>cuotaEnPer(c,per)&&!cuotaPagada(c,per));
+    if(!confirm(`¿Registrar retiro de ${p.length} cuotas por ${money(sum(p,c=>valorCuotaPer(c,per)))} en ${perLabel(per)}?`))return;
+    p.forEach(c=>D.cuotas.movs.push({id:nid('b'),periodo:per,compraId:c.id,tipo:'retiro',monto:valorCuotaPer(c,per),nota:''}));commit()},
+  movEdit:d=>{const m=D.cuotas.movs.find(x=>x.id===d.id);const v=askNum(`Nuevo monto del ${m.tipo}:`,m.monto);if(v==null||v<=0)return;m.monto=v;commit()},
+  movFiltro:d=>{U.movFiltro=d.f;render()},
+});
+Object.assign(CH,{abPer2:t=>{U.abPer2=t.value||null;render()}});
+// en el formulario de compra, los campos de cuotas aparecen solo si hay más de 1 cuota
+document.addEventListener('input',e=>{const t=e.target;if(t.name==='cuotas'&&t.form&&t.form.dataset.form==='compra2'){const s=t.form.querySelector('.solo-cuotas');if(s)s.style.display=(+t.value>1)?'':'none';U.compCuotas=+t.value||1}});
+
 /* ================= acciones de configuración, Excel y seguridad ================= */
 Object.assign(CH,{
   cfgSecT:t=>{const s=cfgSec(t.dataset.k),v=t.value.trim();if(v)s.t=v;else delete s.t;commit()},
@@ -1284,12 +1369,12 @@ Object.assign(CH,{
   cfgEtqTC:t=>{D.cfg=D.cfg||{};const v=t.value.trim();if(v&&v!=='Tarjeta')D.cfg.etqTarjeta=v;else delete D.cfg.etqTarjeta;commit()},
   tcName:t=>{const i=+t.dataset.i,old=D.tarjetas[i],n=t.value.trim();if(!n||n===old){t.value=old;return}
     if(D.tarjetas.includes(n)){alert('Ya existe una opción con ese nombre.');t.value=old;return}
-    D.tarjetas[i]=n;D.abonosTC.forEach(a=>{if(a.tarjeta===old)a.tarjeta=n});if(U.abTC===old)U.abTC=n;if(U.filtroTC===old)U.filtroTC=n;commit()},
+    D.tarjetas[i]=n;D.abonosTC.forEach(a=>{if(a.tarjeta===old)a.tarjeta=n});D.cuotas.compras.forEach(c=>{if(c.tarjeta===old)c.tarjeta=n});if(U.abTC===old)U.abTC=n;if(U.filtroTC===old)U.filtroTC=n;commit()},
   cfgCatName:t=>{const c=yearCats(U.anio).find(x=>x.id===t.dataset.c);const n=t.value.trim();if(n)c.nombre=n;else t.value=c.nombre;commit()},
 });
 Object.assign(ACT,{
   tcAdd:()=>{const n=ask(`Nueva opción para "${etqTC()}":`);if(!n)return;if(D.tarjetas.includes(n)){alert('Ya existe.');return}D.tarjetas.push(n);commit()},
-  tcDel:d=>{const t=D.tarjetas[+d.i],n=D.abonosTC.filter(a=>a.tarjeta===t).length;
+  tcDel:d=>{const t=D.tarjetas[+d.i],n=D.abonosTC.filter(a=>a.tarjeta===t).length+D.cuotas.compras.filter(c=>c.tarjeta===t).length;
     if(!confirm(n?`"${t}" tiene ${n} registros. Se quita de la lista, pero esos registros conservan el nombre. ¿Continuar?`:`¿Quitar "${t}"?`))return;D.tarjetas.splice(+d.i,1);commit()},
   tcMove:d=>{const a=D.tarjetas,i=+d.i,j=i+ +d.d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];commit()},
   cfgCatAdd:()=>{const n=ask('Nombre de la nueva categoría:');if(!n||!D.presupuesto[U.anio])return;yearCats(U.anio).push({id:nid('c'),nombre:n,items:[{id:nid('i'),nombre:n,v:Array(12).fill(null)}]});commit()},
