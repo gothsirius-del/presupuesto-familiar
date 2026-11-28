@@ -310,6 +310,7 @@ function migrarResto(o){
 
 /* ================= estado de UI ================= */
 let U=Object.assign({view:'resumen',anio:null,mes:new Date().getMonth(),cat:null,cuotasPer:null,filtroTC:'',verTerminadas:false,open:{},abPer:null,abTC:null},readJSON(UKEY));
+U.view='resumen'; // la app siempre abre en Resumen
 U.abEdit=null;U.cuEdit=null;U.compEdit=null;U.compCuotas=null;U._focus=null;U.gmMes=null;U.planEdit=null;U.planPer=null;U._copiado=false; // al abrir, Gasto mensual parte en el mes actual
 if(!U.anio||!D.presupuesto[U.anio]){const ys=years(),cy=String(new Date().getFullYear());U.anio=ys.includes(cy)?cy:ys[ys.length-1]}
 if(!U.open) U.open={};
@@ -333,6 +334,10 @@ const VIEWS={
 const FIJAS=['resumen','ajustes','config'];
 const cfgSec=k=>{D.cfg=D.cfg||{};D.cfg.secciones=D.cfg.secciones||{};return D.cfg.secciones[k]=D.cfg.secciones[k]||{}};
 const cuenta=()=>(D.cfg&&D.cfg.cuenta)||'Consorcio';
+// nombre de quien usa la app (en los datos y copiado en el dispositivo para saludar en la pantalla de bloqueo)
+const NKEY='presupuesto_nombre';
+const nombreUsuario=()=>(D.cfg&&D.cfg.nombre)||'';
+function guardarNombre(n){n=String(n||'').trim().slice(0,40);D.cfg=D.cfg||{};if(n)D.cfg.nombre=n;else delete D.cfg.nombre;try{if(n)localStorage.setItem(NKEY,n);else localStorage.removeItem(NKEY)}catch(e){}}
 const etqTC=()=>(D.cfg&&D.cfg.etqTarjeta)||'Tarjeta';
 function vt(k){const s=D.cfg&&D.cfg.secciones&&D.cfg.secciones[k];if(s&&s.t)return s.t;return k==='consorcio'?'Cta. '+cuenta():VIEWS[k].t}
 const visible=k=>FIJAS.includes(k)||!(D.cfg&&D.cfg.secciones&&D.cfg.secciones[k]&&D.cfg.secciones[k].oculta);
@@ -353,7 +358,9 @@ function render(){
   if(!VIEWS[U.view]||!visible(U.view))U.view='resumen';
   document.getElementById('nav').innerHTML=Object.entries(VIEWS).filter(([k,v])=>!v||visible(k)).map(([k,v])=>v?`<button data-act="go" data-v="${k}" class="${U.view===k?'on':''}">${esc(vt(k))}</button>`:'<div class="sep"></div>').join('');
   const v=VIEWS[U.view];
-  document.getElementById('main').innerHTML=`<div class="top"><h1>${esc(vt(U.view))}</h1><div class="status">${statusText()}</div></div>${backupBanner()}${v.f()}`;
+  const nom=nombreUsuario(),saludo=U.view==='resumen'&&nom;
+  try{if(nom&&localStorage.getItem(NKEY)!==nom)localStorage.setItem(NKEY,nom)}catch(e){}
+  document.getElementById('main').innerHTML=`<div class="top"><div><h1>${saludo?'Hola, '+esc(nom):esc(vt(U.view))}</h1>${saludo?`<div class="small muted" style="margin-top:2px">Resumen de tu cuenta · ${new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})}</div>`:''}</div><div class="status">${statusText()}</div></div>${backupBanner()}${v.f()}`;
   if(v.after) v.after();
   if(U._focus){const n=document.querySelector(`[data-fk="${U._focus}"]`);if(n)n.focus();U._focus=null}
   try{localStorage.setItem(UKEY,JSON.stringify(Object.assign({},U,{abEdit:null,cuEdit:null})))}catch(e){}
@@ -381,7 +388,11 @@ function vResumen(){
   const avg=con.length?sum(con)/con.length:0;
   const prev=m>0?tot[m-1]:(D.presupuesto[+y-1]?monthTotal(String(+y-1),11):null);
   const delta=prev?tot[m]-prev:null;
-  return `<div class="toolbar">
+  const pideNombre=!nombreUsuario()&&!U._sinNombre?`<div class="card" style="border-color:var(--accent)"><div class="card-h"><h2>¡Hola! ¿Cómo te llamas?</h2></div>
+    <form data-form="nombre" class="formrow"><label style="flex:1;min-width:160px">Tu nombre<input type="text" name="nombre" autocomplete="given-name" maxlength="40" required></label>
+    <button class="btn primary" type="submit">Guardar</button><button class="btn" type="button" data-act="nombreOmitir">Ahora no</button></form>
+    <div class="note">Así la app te saluda cada vez que entras. Puedes cambiarlo en Configuración.</div></div>`:'';
+  return `${pideNombre}<div class="toolbar">
     <label>Año <select data-ch="anio">${yearOpts()}</select></label>
     <label>Mes <select data-ch="mes">${MESES.map((n,i)=>`<option value="${i}" ${i===m?'selected':''}>${n}</option>`).join('')}</select></label>
   </div>
@@ -535,7 +546,7 @@ function vPlan(){
   const fila=(x,cls)=>`<tr><td class="l">${esc(x.n)}<div class="small muted">${esc([x.sub,tipo[x.t]].filter(Boolean).join(' · '))}</div></td><td class="b ${cls}">${money(x.v)}</td></tr>`;
   return `<div class="kpis">
     ${kpi('A favor · '+perLabel(sel),money(r.favor),'renta, ingresos y provisión')}
-    ${kpi('Gastos · '+perLabel(sel),money(r.gastos),'registrados y proyectados')}
+    ${kpi('Gastos · '+perLabel(sel),`<span class="neg">${money(r.gastos)}</span>`,'registrados y proyectados')}
     ${kpi('Saldo · '+perLabel(sel),saldoHtml(r.saldo),r.saldo<0?'faltaría plata':'te quedaría')}
     ${kpi('Saldo 12 meses',saldoHtml(sum(R,x=>x.saldo)),'gastos '+money(sum(R,x=>x.gastos)))}
   </div>
@@ -546,12 +557,12 @@ function vPlan(){
       <div class="small muted" style="margin-bottom:4px">A favor</div>
       <table><tbody>${r.F.map(x=>fila(x,'pos')).join('')||'<tr><td class="l empty">Sin ingresos. Agrega tu renta mensual más abajo.</td></tr>'}</tbody></table>
       <div class="small muted" style="margin:14px 0 4px">Gastos</div>
-      <table><tbody>${r.G.map(x=>fila(x,'')).join('')||'<tr><td class="l empty">Sin gastos para este mes.</td></tr>'}</tbody>
+      <table><tbody>${r.G.map(x=>fila(x,'neg')).join('')||'<tr><td class="l empty">Sin gastos para este mes.</td></tr>'}</tbody>
       <tfoot><tr><td class="l">Saldo del mes</td><td>${saldoHtml(r.saldo)}</td></tr></tfoot></table>
     </div>
     <div class="card"><div class="card-h"><h2>Próximos 12 meses</h2></div>
       <table><thead><tr><th class="l">Mes</th><th>A favor</th><th>Gastos</th><th>Saldo</th></tr></thead><tbody>
-      ${meses.map((p,i)=>`<tr class="${p===sel?'hl':''}"><td class="l"><button class="lnk" data-act="planSel" data-p="${p}">${perShort(p)}</button></td><td>${dash(R[i].favor)}</td><td>${dash(R[i].gastos)}</td><td class="b">${saldoHtml(R[i].saldo)}</td></tr>`).join('')}
+      ${meses.map((p,i)=>`<tr class="${p===sel?'hl':''}"><td class="l"><button class="lnk" data-act="planSel" data-p="${p}">${perShort(p)}</button></td><td class="pos">${dash(R[i].favor)}</td><td class="neg">${dash(R[i].gastos)}</td><td class="b">${saldoHtml(R[i].saldo)}</td></tr>`).join('')}
       </tbody><tfoot><tr><td class="l">Total</td><td>${money(sum(R,x=>x.favor))}</td><td>${money(sum(R,x=>x.gastos))}</td><td>${saldoHtml(sum(R,x=>x.saldo))}</td></tr></tfoot></table>
     </div>
   </div>
@@ -766,7 +777,8 @@ function vVacaciones(){
     ${ap.map((p,i)=>kpi(esc(p.nombre),money(tots[i]),'')).join('')}
   </div>
   <div class="card"><div class="card-h"><h2>Abonos del grupo familiar</h2>
-    <div class="rowgap"><button class="btn sm" data-act="addAport">+ Aportante</button><button class="btn sm danger" data-act="vacReset">Nuevo período…</button></div></div>
+    <div class="rowgap"><button class="btn primary sm" data-act="addVac">+ Agregar abono</button><button class="btn sm" data-act="addAport">+ Aportante</button><button class="btn sm danger" data-act="vacReset">Nuevo período…</button></div></div>
+    <details data-dk="vac-det" ${isOpen('vac-det',false)?'open':''}><summary><span class="t">Ver detalle</span><span class="m">${ab.length} abonos · total ${money(totalVac())}${ab.length&&ab[ab.length-1].fecha?' · último '+perLabel(ab[ab.length-1].fecha):''}</span></summary>
     <div class="scroll" data-sk="vac"><table>
       <thead><tr><th class="l">#</th><th class="l">Mes</th>${ap.map(p=>`<th><input class="name num" style="width:110px;text-align:right" type="text" value="${esc(p.nombre)}" data-ch="aportName" data-p="${p.id}" data-fk="ap:${p.id}"><button class="x" data-act="delAport" data-p="${p.id}" title="Quitar aportante">✕</button></th>`).join('')}<th>Total</th><th></th></tr></thead>
       <tbody>${ab.map((r,ri)=>`<tr><td class="l muted">${ri+1}</td>
@@ -774,8 +786,8 @@ function vVacaciones(){
         ${ap.map(p=>`<td><input class="cell" type="text" inputmode="numeric" value="${num(r.montos[p.id])}" data-ch="vacCell" data-r="${r.id}" data-p="${p.id}" data-col="${p.id}" data-fk="v:${r.id}:${p.id}"></td>`).join('')}
         <td class="b">${money(vacFila(r))}</td><td><button class="x" data-act="delVac" data-r="${r.id}">✕</button></td></tr>`).join('')||`<tr><td colspan="${ap.length+4}" class="l empty">Sin abonos.</td></tr>`}</tbody>
       <tfoot><tr><td class="l" colspan="2">Total</td>${tots.map(t=>`<td>${money(t)}</td>`).join('')}<td>${money(totalVac())}</td><td></td></tr></tfoot>
-    </table></div>
-    <div class="rowgap" style="margin-top:12px"><button class="btn primary" data-act="addVac">+ Agregar abono</button><span class="small muted">Se completa con los montos del abono anterior; ajusta lo que cambie. Para registrar un gasto de las vacaciones usa un monto negativo.</span></div>
+    </table></div></details>
+    <div class="note">"+ Agregar abono" copia los montos del abono anterior; ajusta lo que cambie en el detalle. Para registrar un gasto de las vacaciones usa un monto negativo.</div>
   </div>`;
 }
 
@@ -825,6 +837,8 @@ function vInversiones(){
         <div><div class="small muted">Valor actual</div><input type="text" inputmode="numeric" class="num" value="${num(p.valorActual)}" placeholder="opcional" data-ch="invValor" data-x="${p.id}" style="width:130px"></div>
         ${g!=null?`<div><div class="small muted">Ganancia</div><div class="b ${g>=0?'pos':'neg'}" style="font-size:20px">${g>=0?'+':'−'}${money(Math.abs(g))}</div></div>`:''}
       </div>
+      <details data-dk="inv-${p.id}" ${isOpen('inv-'+p.id,false)?'open':''}><summary><span class="t">Depósitos</span><span class="m">${ms.length} movimientos${ms[0]&&ms[0].fecha?' · último '+dateLabel(ms[0].fecha):''}</span></summary>
+      <div class="inner" style="padding-left:0">
       <form data-form="invMov" data-x="${p.id}" class="formrow" style="margin-bottom:10px">
         <label>Fecha<input type="date" name="fecha" value="${today()}" required></label>
         <label>Monto<input type="text" inputmode="numeric" class="num" name="monto" style="width:110px" placeholder="− para retiro" required></label>
@@ -833,7 +847,7 @@ function vInversiones(){
       </form>
       <div class="scroll"><table><thead><tr><th class="l">Fecha</th><th>Monto</th><th class="l">Nota</th><th></th></tr></thead><tbody>
       ${ms.map(m=>`<tr class="${m.monto<0?'ret':''}"><td class="l"><input type="date" value="${m.fecha||''}" data-ch="invMovFecha" data-x="${p.id}" data-m="${m.id}" style="padding:4px 6px"></td><td>${money(m.monto)}</td><td class="l">${esc(m.nota)}</td><td><button class="x" data-act="invDel" data-x="${p.id}" data-m="${m.id}">✕</button></td></tr>`).join('')||'<tr><td colspan="4" class="l empty">Sin depósitos.</td></tr>'}
-      </tbody></table></div></div>`}).join('')}</div>
+      </tbody></table></div></div></details></div>`}).join('')}</div>
   <button class="btn" data-act="invAddPlat">+ Agregar plataforma</button>`;
 }
 
@@ -883,6 +897,10 @@ function vConfig(){
   const cats=yearCats(U.anio), ap=D.vacaciones.aportantes;
   const tm=temaActual();
   return `<div class="two">
+  <div class="card"><div class="card-h"><h2>Tu nombre</h2></div>
+    <input type="text" value="${esc(nombreUsuario())}" data-ch="cfgNombre" data-fk="cfg-nombre" maxlength="40" placeholder="¿Cómo te llamas?" style="width:100%">
+    <div class="note">La app te saluda con este nombre al entrar.</div>
+  </div>
   <div class="card"><div class="card-h"><h2>Apariencia</h2></div>
     <div class="chips" style="margin:0">${[['auto','Automático'],['claro','Claro'],['oscuro','Oscuro']].map(([k,l])=>`<button class="chip ${tm===k?'on':''}" data-act="tema" data-t="${k}">${l}</button>`).join('')}</div>
     <div class="note">Automático usa el modo claro u oscuro de tu celular.</div>
@@ -1120,6 +1138,8 @@ function vDrive(){
     <div class="rowgap"><button class="btn primary" data-act="gdSubir" ${dis}>Respaldar en Drive</button><button class="btn" data-act="gdListar" ${dis}>Recuperar desde Drive…</button></div>
     ${GD.estado?`<div class="note" style="color:var(--text-2)">${esc(GD.estado)}</div>`:''}
     ${GD.lista&&GD.lista.length?`<div style="margin-top:8px">${GD.lista.map(f=>{const t=new Date(f.modifiedTime);return `<div class="rowgap" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--border)"><span>${dateLabel(f.name.replace(/\D/g,'').replace(/^(\d{4})(\d{2})(\d{2}).*/,'$1-$2-$3'))} <span class="muted small">· guardado ${t.toLocaleDateString('es-CL')} ${hhmm(t)}</span></span><button class="btn sm" data-act="gdRestaurar" data-id="${esc(f.id)}" ${dis}>Recuperar</button></div>`}).join('')}</div>`:''}
+    <label class="rowgap small" style="margin-top:12px"><input type="checkbox" data-ch="driveAuto" ${D.cfg&&D.cfg.driveAuto?'checked':''}> Respaldo automático una vez al día</label>
+    <div class="note" style="margin-top:4px">La primera vez que toques la app cada día se respalda sola en Drive (Google no permite hacerlo sin un toque tuyo; puede aparecer un instante su ventana).</div>
     <div class="note">Último respaldo en Drive: ${ud?new Date(ud).toLocaleString('es-CL'):'nunca'}${gdConectado()?' · conectado':''}</div>
   </div>`;
 }
@@ -1290,7 +1310,7 @@ function mostrarBloqueo(){
   if(espera){SEC.msg=`Demasiados intentos. Espera ${Math.ceil((it.hasta-Date.now())/1000)} segundos.`;setTimeout(()=>{if(bloqueada()){SEC.msg='';mostrarBloqueo()}},it.hasta-Date.now()+200)}
   el.innerHTML=`<div class="lockbox">
     <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
-    <div class="b" style="font-size:18px">Presupuesto Familiar</div>
+    <div class="b" style="font-size:18px">${(()=>{let n='';try{n=localStorage.getItem(NKEY)||''}catch(e){}return n?'Hola, '+esc(n):'Presupuesto Familiar'})()}</div>
     <div class="muted small">Ingresa tu PIN</div>
     <form data-form="desbloquear"><input type="password" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN" ${espera?'disabled':''}>
       <button class="btn primary" type="submit" style="width:100%;margin-top:10px" ${espera?'disabled':''}>Entrar</button></form>
@@ -1462,6 +1482,26 @@ Object.assign(CH,{abPer2:t=>{U.abPer2=t.value||null;render()},
   abSel:t=>{const o=t.selectedOptions[0],m=t.form&&t.form.elements.monto;if(o&&m&&o.dataset.falta&&!m.value)m.value=num(+o.dataset.falta)}});
 // en el formulario de compra, los campos de cuotas aparecen solo si hay más de 1 cuota
 document.addEventListener('input',e=>{const t=e.target;if(t.name==='cuotas'&&t.form&&t.form.dataset.form==='compra2'){const s=t.form.querySelector('.solo-cuotas');if(s)s.style.display=(+t.value>1)?'':'none';U.compCuotas=+t.value||1}});
+
+/* ================= nombre, respaldo diario y detalles desplegables ================= */
+Object.assign(FORM,{nombre:f=>{const n=f.elements.nombre.value.trim();if(!n)return;guardarNombre(n);commit()}});
+Object.assign(CH,{
+  cfgNombre:t=>{guardarNombre(t.value);commit()},
+  driveAuto:t=>{D.cfg=D.cfg||{};if(t.checked)D.cfg.driveAuto=true;else delete D.cfg.driveAuto;commit()},
+});
+{const _addVac=ACT.addVac;Object.assign(ACT,{
+  nombreOmitir:()=>{U._sinNombre=true;render()},
+  addVac:d=>{U.open['vac-det']=true;_addVac(d)}, // al agregar un abono, se abre el detalle para editarlo
+})}
+// Respaldo diario: al primer toque del día (Google exige un gesto del usuario para abrir su ventana)
+let respaldoDiarioIntentado=false;
+document.addEventListener('pointerdown',()=>{
+  if(respaldoDiarioIntentado||!gdDisponible()||bloqueada()||!navigator.onLine||!(D.cfg&&D.cfg.driveAuto)||D.vacio)return;
+  const u=D.ultimoDrive?Date.parse(D.ultimoDrive):0;
+  if(Date.now()-u<20*3600e3){respaldoDiarioIntentado=true;return}
+  respaldoDiarioIntentado=true;
+  gdRun('Respaldo diario en Google Drive…',async()=>{await gdSubir(true);return 'Respaldo diario guardado en Drive ✓ '+hhmm(new Date())});
+},true);
 
 /* ================= acciones de configuración, Excel y seguridad ================= */
 Object.assign(CH,{
