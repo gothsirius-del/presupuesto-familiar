@@ -131,6 +131,13 @@ summary .m{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
 .note{font-size:12px;color:var(--muted);margin-top:10px}
 .empty{color:var(--muted);padding:14px 0}
 .rowgap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 16px}
+#lock[hidden]{display:none}
+.lockbox{width:100%;max-width:300px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.lockbox svg{margin:0 auto;color:var(--accent)}
+.lockbox input{font-size:26px;letter-spacing:.35em;text-align:center;width:100%;padding:10px}
+.lockbox .msg{min-height:18px;color:var(--neg);font-size:13px}
+.lockbox .btn{justify-content:center}
 @media (max-width:820px){
   .app{grid-template-columns:1fr}
   aside{position:sticky;top:0;height:auto;z-index:5;padding:10px 12px;border-right:0;border-bottom:1px solid var(--border)}
@@ -152,6 +159,7 @@ summary .m{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
   </aside>
   <main id="main"></main>
 </div>
+<div id="lock" hidden></div>
 <input type="file" id="fileImport" accept=".json,application/json" hidden>
 <script id="seed" type="application/json">{"version": 1, "anio": 2026, "vacio": true, "tarjetas": ["BCI", "CENCOSUD", "CONSORCIO", "FALABELLA", "INTERNACIONAL"], "presupuesto": {"2026": [{"id": "c1", "nombre": "Gastos", "items": [{"id": "i2", "nombre": "Gasto", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}]}]}, "vacaciones": {"aportantes": [], "abonos": []}, "inversiones": [], "abonosTC": [], "cuotas": {"compras": [], "movs": []}, "fondos": [], "_seq": 2}</script>
 <script>
@@ -182,12 +190,20 @@ function readJSON(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e)
 /* ================= datos ================= */
 const KEY='presupuesto_familiar_v1', UKEY='presupuesto_familiar_ui';
 const SEED=JSON.parse(document.getElementById('seed').textContent);
+// Con PIN activo, los datos viven cifrados en SECKEY y KEY no existe. SEC.dek (clave) solo está en memoria mientras la app está desbloqueada.
+const SECKEY='presupuesto_familiar_seguro';
+const SEC={rec:null,dek:null,raw:null,msg:'',ok:''};
+try{SEC.rec=JSON.parse(localStorage.getItem(SECKEY))}catch(e){}
+const bloqueada=()=>!!SEC.rec&&!SEC.dek;
+function esqueleto(){const y=String(new Date().getFullYear());return{version:1,anio:+y,tarjetas:[],presupuesto:{[y]:[]},vacaciones:{aportantes:[],abonos:[]},inversiones:[],abonosTC:[],cuotas:{compras:[],movs:[]},fondos:[]}}
 let D=load(), lastSave=null, saveError=false;
 function load(){
+  if(SEC.rec) return esqueleto();
   try{const s=localStorage.getItem(KEY); if(s) return JSON.parse(s)}catch(e){}
   return JSON.parse(JSON.stringify(SEED));
 }
 function save(){
+  if(SEC.rec){if(SEC.dek){lastSave=new Date();guardarCifrado()}return}
   try{localStorage.setItem(KEY,JSON.stringify(D));lastSave=new Date();saveError=false}
   catch(e){saveError=true}
 }
@@ -255,7 +271,15 @@ const VIEWS={
   sep2:null,
   inversiones:{t:'Inversiones',f:vInversiones},
   ajustes:{t:'Respaldo y ajustes',f:vAjustes},
+  config:{t:'Configuración',f:vConfig},
 };
+/* ---------- configuración (D.cfg) ---------- */
+const FIJAS=['resumen','ajustes','config'];
+const cfgSec=k=>{D.cfg=D.cfg||{};D.cfg.secciones=D.cfg.secciones||{};return D.cfg.secciones[k]=D.cfg.secciones[k]||{}};
+const cuenta=()=>(D.cfg&&D.cfg.cuenta)||'Consorcio';
+const etqTC=()=>(D.cfg&&D.cfg.etqTarjeta)||'Tarjeta';
+function vt(k){const s=D.cfg&&D.cfg.secciones&&D.cfg.secciones[k];if(s&&s.t)return s.t;return k==='consorcio'?'Cta. '+cuenta():VIEWS[k].t}
+const visible=k=>FIJAS.includes(k)||!(D.cfg&&D.cfg.secciones&&D.cfg.secciones[k]&&D.cfg.secciones[k].oculta);
 function statusText(){
   if(saveError) return '<span class="neg">No se pudo guardar en el navegador. Descarga un respaldo.</span>';
   return lastSave?'Guardado automático · '+pad(lastSave.getHours())+':'+pad(lastSave.getMinutes()):'Los cambios se guardan automáticamente';
@@ -269,9 +293,11 @@ function backupBanner(){
   return `<div class="banner"><span>${msg} Los datos viven en este navegador: si se borra el historial se pierden.</span><span class="rowgap">${gd?'<button class="btn sm" data-act="gdSubir">Respaldar en Drive</button>':''}<button class="btn sm" data-act="exportar">Descargar respaldo</button></span></div>`;
 }
 function render(){
-  document.getElementById('nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>v?`<button data-act="go" data-v="${k}" class="${U.view===k?'on':''}">${v.t}</button>`:'<div class="sep"></div>').join('');
-  const v=VIEWS[U.view]||VIEWS.resumen;
-  document.getElementById('main').innerHTML=`<div class="top"><h1>${v.t}</h1><div class="status">${statusText()}</div></div>${backupBanner()}${v.f()}`;
+  if(bloqueada()){mostrarBloqueo();return}
+  if(!VIEWS[U.view]||!visible(U.view))U.view='resumen';
+  document.getElementById('nav').innerHTML=Object.entries(VIEWS).filter(([k,v])=>!v||visible(k)).map(([k,v])=>v?`<button data-act="go" data-v="${k}" class="${U.view===k?'on':''}">${esc(vt(k))}</button>`:'<div class="sep"></div>').join('');
+  const v=VIEWS[U.view];
+  document.getElementById('main').innerHTML=`<div class="top"><h1>${esc(vt(U.view))}</h1><div class="status">${statusText()}</div></div>${backupBanner()}${v.f()}`;
   if(v.after) v.after();
   if(U._focus){const n=document.querySelector(`[data-fk="${U._focus}"]`);if(n)n.focus();U._focus=null}
   try{localStorage.setItem(UKEY,JSON.stringify(Object.assign({},U,{abEdit:null,cuEdit:null})))}catch(e){}
@@ -307,8 +333,8 @@ function vResumen(){
     ${kpi('Gasto de '+MESES[m]+' '+y,money(tot[m]),delta==null?'&nbsp;':`${delta>=0?'+':'−'}${money(Math.abs(delta))} vs mes anterior`)}
     ${kpi('Promedio mensual '+y,money(avg),con.length+' meses con datos')}
     ${kpi('Total año '+y,money(sum(tot)),'&nbsp;')}
-    ${kpi('Saldo Cta. Consorcio',money(saldoConsorcio()),'calculado según registros','consorcio')}
-    ${kpi('Inversiones (aportado)',money(sum(D.inversiones,invAportado)),esc(D.inversiones.map(p=>p.nombre).join(' + ')),'inversiones')}
+    ${visible('consorcio')?kpi('Saldo '+esc(vt('consorcio')),money(saldoConsorcio()),'calculado según registros','consorcio'):''}
+    ${visible('inversiones')?kpi(esc(vt('inversiones'))+' (aportado)',money(sum(D.inversiones,invAportado)),esc(D.inversiones.map(p=>p.nombre).join(' + ')),'inversiones'):''}
   </div>
   <div class="card"><div class="card-h"><h2>Gasto mensual ${y}</h2><span class="muted small">Clic en una barra para seleccionar el mes</span></div><div id="chart" class="chart"></div></div>
   <div class="card"><div class="card-h"><h2>Cuentas ${y}</h2><span class="muted small">Clic en una categoría para editarla</span></div>
@@ -411,21 +437,21 @@ function vAbonos(){
       ${pend!==0?`<span class="pill pend">Pendiente ${money(pend)}</span>`:'<span class="pill ok">Cuadrado</span>'}</summary>
       <div class="inner">
         <div class="small muted" style="margin-bottom:6px">${by}</div>
-        <div class="scroll"><table><thead><tr><th class="l">Tarjeta</th><th class="l">Motivo</th><th>Monto</th><th></th></tr></thead><tbody>
+        <div class="scroll"><table><thead><tr><th class="l">${esc(etqTC())}</th><th class="l">Motivo</th><th>Monto</th><th></th></tr></thead><tbody>
         ${shown.map(a=>`<tr class="${a.tipo==='retiro'?'ret':''}"><td class="l">${a.tipo==='retiro'?'<span class="pill">Retiro</span>':esc(a.tarjeta)}</td><td class="l">${esc(a.motivo)}</td><td>${a.tipo==='retiro'?'−':''}${money(a.monto)}</td>
           <td><button class="x" data-act="abEdit" data-id="${a.id}" title="Editar">✎</button><button class="x" data-act="abDel" data-id="${a.id}" title="Eliminar">✕</button></td></tr>`).join('')||'<tr><td colspan="4" class="l empty">Sin movimientos para este filtro.</td></tr>'}
         </tbody></table></div>
-        ${pend>0?`<div style="margin-top:10px"><button class="btn sm primary" data-act="abRetiro" data-p="${p}">Registrar retiro de ${money(pend)}</button> <span class="small muted">cuando saques el dinero de Consorcio para pagar la tarjeta</span></div>`:''}
+        ${pend>0?`<div style="margin-top:10px"><button class="btn sm primary" data-act="abRetiro" data-p="${p}">Registrar retiro de ${money(pend)}</button> <span class="small muted">cuando saques el dinero de ${esc(cuenta())} para pagar</span></div>`:''}
       </div></details>`;
   }).join('');
   return `<div class="kpis">
-    ${kpi('Saldo guardado en Consorcio',money(saldoAbonosTC()),'compras en 1 cuota aún no retiradas')}
+    ${kpi('Saldo guardado en '+esc(cuenta()),money(saldoAbonosTC()),'compras en 1 cuota aún no retiradas')}
     ${kpi('Compras de '+perLabel(cp),money(compMes),D.abonosTC.filter(a=>a.periodo===cp&&a.tipo==='compra').length+' compras')}
   </div>
   <div class="card"><div class="card-h"><h2>${e?'Editar movimiento':'Registrar compra en 1 cuota'}</h2></div>
     <form data-form="abono" class="formrow">
       <label>Mes<input type="month" name="periodo" value="${per}" required></label>
-      ${e&&e.tipo==='retiro'?'<input type="hidden" name="tarjeta" value="">':`<label>Tarjeta<select name="tarjeta">${D.tarjetas.map(t=>`<option ${t===tcSel?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`}
+      ${e&&e.tipo==='retiro'?'<input type="hidden" name="tarjeta" value="">':`<label>${esc(etqTC())}<select name="tarjeta">${D.tarjetas.map(t=>`<option ${t===tcSel?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`}
       <label style="flex:1;min-width:180px">Motivo<input type="text" name="motivo" list="motivos" value="${esc(e?e.motivo:'')}" data-fk="ab-motivo" required></label>
       <label>Monto<input type="text" inputmode="numeric" name="monto" class="num" value="${e?num(e.monto):''}" style="width:130px" required></label>
       <button class="btn primary" type="submit">${e?'Guardar cambios':'Agregar'}</button>
@@ -434,7 +460,7 @@ function vAbonos(){
     <datalist id="motivos">${motivos.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
   </div>
   <div class="card"><div class="card-h"><h2>Movimientos por mes</h2>
-    <label class="rowgap small">Tarjeta <select data-ch="filtroTC"><option value="">Todas</option>${D.tarjetas.map(t=>`<option ${t===f?'selected':''}>${esc(t)}</option>`).join('')}</select></label></div>
+    <label class="rowgap small">${esc(etqTC())} <select data-ch="filtroTC"><option value="">Todas</option>${D.tarjetas.map(t=>`<option ${t===f?'selected':''}>${esc(t)}</option>`).join('')}</select></label></div>
     ${groups||'<div class="empty">Sin registros.</div>'}
   </div>`;
 }
@@ -451,7 +477,7 @@ function vCuotas(){
   const movs=[...D.cuotas.movs].sort((a,b)=>b.periodo.localeCompare(a.periodo));
   const cname=id=>esc(D.cuotas.compras.find(c=>c.id===id)?.item||'—');
   return `<div class="kpis">
-    ${kpi('Saldo guardado en Consorcio',money(saldoCuotas()),'abonos − retiros')}
+    ${kpi('Saldo guardado en '+esc(cuenta()),money(saldoCuotas()),'abonos − retiros')}
     ${kpi('Cuotas de '+perLabel(per),money(dueTot),duePend?`pendiente de retirar ${money(duePend)}`:'todo retirado')}
     ${kpi('Deuda en cuotas restante',money(sum(cs,x=>x.i.deuda)),'cuotas por pagar')}
     ${kpi('Falta por guardar',money(sum(cs,x=>x.i.falta)),'deuda no cubierta por el saldo')}
@@ -488,7 +514,7 @@ function vCuotas(){
         <button class="btn primary" type="submit">${e?'Guardar cambios':'Agregar compra'}</button>
         ${e?'<button class="btn" type="button" data-act="cuCancel">Cancelar</button>':''}
       </form>
-      <div class="note">El abono inicial es lo que depositas en Consorcio al comprar. Cada mes registras el retiro de la cuota para pagarla.</div>
+      <div class="note">El abono inicial es lo que depositas en ${esc(cuenta())} al comprar. Cada mes registras el retiro de la cuota para pagarla.</div>
     </div>
     <div class="card"><div class="card-h"><h2>Movimiento manual</h2></div>
       <form data-form="movCuota" class="formrow">
@@ -533,10 +559,10 @@ function vVacaciones(){
 function vConsorcio(){
   const calc=saldoConsorcio();
   const rows=[
-    {n:'Compras en cuotas',v:saldoCuotas(),go:'cuotas',d:'reservado para pagar cuotas'},
-    {n:'Vacaciones',v:totalVac(),go:'vacaciones',d:'abonos del grupo familiar'},
-    {n:'Abonos TC (1 cuota)',v:saldoAbonosTC(),go:'abonos',d:'compras del mes por pagar'},
-  ];
+    {n:esc(vt('cuotas')),v:saldoCuotas(),go:'cuotas',d:'reservado para pagar cuotas'},
+    {n:esc(vt('vacaciones')),v:totalVac(),go:'vacaciones',d:'abonos del grupo familiar'},
+    {n:esc(vt('abonos')),v:saldoAbonosTC(),go:'abonos',d:'compras del mes por pagar'},
+  ].filter(r=>visible(r.go)||r.v);
   const all=rows.map(r=>r.v).concat(D.fondos.map(f=>f.monto||0));
   const mx=Math.max(...all.map(Math.abs),1);
   const bar=v=>`<div class="share"><i style="width:${Math.max(0,v/mx*100).toFixed(1)}%"></i></div>`;
@@ -597,17 +623,60 @@ function vAjustes(){
     <div class="note">Último respaldo: ${u?new Date(u).toLocaleString('es-CL'):'nunca'}</div>
   </div>
   ${vDrive()}
-  <div class="card"><div class="card-h"><h2>Tarjetas</h2></div>
-    <p class="small" style="margin-top:0">Lista de tarjetas para los abonos de compras en 1 cuota, separadas por coma.</p>
-    <input type="text" style="width:100%" value="${esc(D.tarjetas.join(', '))}" data-ch="tarjetas">
-  </div>
   <div class="card"><div class="card-h"><h2>Exportar a Excel</h2></div>
-    <p class="small" style="margin-top:0">Descarga el presupuesto del año seleccionado como archivo CSV (se abre en Excel).</p>
-    <div class="rowgap"><select data-ch="anio">${yearOpts()}</select><button class="btn" data-act="csv">Descargar CSV</button></div>
+    <p class="small" style="margin-top:0">Descarga un archivo Excel (.xlsx) con una hoja por sección: presupuesto de cada año, ${esc(vt('abonos'))}, ${esc(vt('cuotas'))} y sus movimientos, ${esc(vt('vacaciones'))}, ${esc(vt('consorcio'))} e ${esc(vt('inversiones'))}.</p>
+    <button class="btn primary" data-act="xlsx">Descargar Excel</button>
+  </div>
+  <div class="card"><div class="card-h"><h2>Configuración</h2></div>
+    <p class="small" style="margin-top:0">Nombres de secciones, cuenta de ahorro, tarjetas, aportantes, categorías y seguridad con PIN.</p>
+    <button class="btn" data-act="go" data-v="config">Abrir configuración</button>
   </div>
   <div class="card"><div class="card-h"><h2>Restablecer</h2></div>
     <p class="small" style="margin-top:0">Vuelve a los datos originales importados desde el Excel "Presupuesto 2026". Se borra todo lo registrado en la app.</p>
     <button class="btn danger" data-act="reset">Restablecer datos del Excel</button>
+  </div></div>`;
+}
+
+/* ---------- Configuración ---------- */
+function vConfig(){
+  const secs=Object.keys(VIEWS).filter(k=>VIEWS[k]&&k!=='config');
+  const usos=t=>D.abonosTC.filter(a=>a.tarjeta===t).length;
+  const cats=yearCats(U.anio), ap=D.vacaciones.aportantes;
+  return `<div class="two">
+  <div class="card"><div class="card-h"><h2>Seguridad</h2></div>${vSeguridad()}</div>
+  <div class="card"><div class="card-h"><h2>Secciones</h2></div>
+    <p class="small" style="margin-top:0">Cambia el nombre con que aparece cada sección, u ocúltala si no la usas. Los datos de una sección oculta se conservan.</p>
+    <table><thead><tr><th class="l">Nombre</th><th>Mostrar</th></tr></thead><tbody>
+    ${secs.map(k=>{const s=(D.cfg&&D.cfg.secciones&&D.cfg.secciones[k])||{};const def=k==='consorcio'?'Cta. '+cuenta():VIEWS[k].t;
+      return `<tr><td class="l"><input class="name" type="text" value="${esc(s.t||'')}" placeholder="${esc(def)}" data-ch="cfgSecT" data-k="${k}" data-fk="sec:${k}" style="width:100%"></td>
+      <td>${FIJAS.includes(k)?'<span class="small muted">siempre</span>':`<input type="checkbox" ${s.oculta?'':'checked'} data-ch="cfgSecVis" data-k="${k}">`}</td></tr>`}).join('')}
+    </tbody></table>
+    <div class="note">Deja el nombre en blanco para usar el original.</div>
+  </div>
+  <div class="card"><div class="card-h"><h2>Cuenta de ahorro</h2></div>
+    <p class="small" style="margin-top:0">Nombre de la cuenta donde guardas la plata de cuotas, abonos y fondos. Se usa en todos los textos.</p>
+    <input type="text" value="${esc(cuenta())}" data-ch="cfgCuenta" data-fk="cfg-cuenta" style="width:100%">
+  </div>
+  <div class="card"><div class="card-h"><h2>${esc(vt('abonos'))}</h2></div>
+    <label class="formrow" style="margin-bottom:12px"><span class="small muted">Nombre de la columna</span><input type="text" value="${esc(etqTC())}" data-ch="cfgEtqTC" data-fk="cfg-etq" placeholder="Tarjeta"></label>
+    <table><thead><tr><th class="l">${esc(etqTC())}</th><th>Registros</th><th></th></tr></thead><tbody>
+    ${D.tarjetas.map((t,i)=>`<tr><td class="l"><input class="name" type="text" value="${esc(t)}" data-ch="tcName" data-i="${i}" data-fk="tc:${i}"></td><td class="muted">${usos(t)}</td>
+      <td><button class="x" data-act="tcMove" data-i="${i}" data-d="-1" title="Subir">↑</button><button class="x" data-act="tcDel" data-i="${i}" title="Quitar">✕</button></td></tr>`).join('')||'<tr><td colspan="3" class="l empty">Sin opciones.</td></tr>'}
+    </tbody></table>
+    <div class="rowgap" style="margin-top:10px"><button class="btn" data-act="tcAdd">+ Agregar</button><span class="small muted">Al renombrar, los registros antiguos se actualizan.</span></div>
+  </div>
+  <div class="card"><div class="card-h"><h2>Aportantes de ${esc(vt('vacaciones'))}</h2></div>
+    <table><tbody>
+    ${ap.map(p=>`<tr><td class="l"><input class="name" type="text" value="${esc(p.nombre)}" data-ch="aportName" data-p="${p.id}" data-fk="cap:${p.id}"></td><td class="muted">${money(sum(D.vacaciones.abonos,r=>r.montos[p.id]))}</td><td><button class="x" data-act="delAport" data-p="${p.id}" title="Quitar">✕</button></td></tr>`).join('')||'<tr><td class="l empty">Sin aportantes.</td></tr>'}
+    </tbody></table>
+    <div class="rowgap" style="margin-top:10px"><button class="btn" data-act="addAport">+ Aportante</button></div>
+  </div>
+  <div class="card"><div class="card-h"><h2>Categorías del presupuesto</h2><select data-ch="anio">${yearOpts()}</select></div>
+    <table><tbody>
+    ${cats.map((c,i)=>`<tr><td class="l"><input class="name" type="text" value="${esc(c.nombre)}" data-ch="cfgCatName" data-c="${c.id}" data-fk="cc:${c.id}"></td><td class="muted small">${c.items.length} ítems</td>
+      <td><button class="x" data-act="cfgCatMove" data-c="${c.id}" data-d="-1" title="Subir">↑</button><button class="x" data-act="cfgCatMove" data-c="${c.id}" data-d="1" title="Bajar">↓</button><button class="x" data-act="cfgCatDel" data-c="${c.id}" title="Eliminar">✕</button></td></tr>`).join('')||'<tr><td class="l empty">Sin categorías.</td></tr>'}
+    </tbody></table>
+    <div class="rowgap" style="margin-top:10px"><button class="btn" data-act="cfgCatAdd">+ Categoría</button><span class="small muted">Los ítems de cada categoría se editan en ${esc(vt('presupuesto'))}.</span></div>
   </div></div>`;
 }
 
@@ -633,7 +702,7 @@ const ACT={
   abEdit:d=>{U.abEdit=d.id;render();document.querySelector('form[data-form="abono"]').scrollIntoView({behavior:'smooth',block:'center'})},
   abCancel:()=>{U.abEdit=null;render()},
   abDel:d=>{const a=D.abonosTC.find(x=>x.id===d.id);if(!confirm(`¿Eliminar "${a.motivo}" por ${money(a.monto)}?`))return;D.abonosTC.splice(D.abonosTC.indexOf(a),1);if(U.abEdit===d.id)U.abEdit=null;commit()},
-  abRetiro:d=>{const it=D.abonosTC.filter(a=>a.periodo===d.p);const pend=sum(it,sgnTC);const v=askNum(`Monto retirado de Consorcio para pagar las compras de ${perLabel(d.p)}:`,pend);if(v==null||v<=0)return;
+  abRetiro:d=>{const it=D.abonosTC.filter(a=>a.periodo===d.p);const pend=sum(it,sgnTC);const v=askNum(`Monto retirado de ${cuenta()} para pagar las compras de ${perLabel(d.p)}:`,pend);if(v==null||v<=0)return;
     D.abonosTC.push({id:nid('a'),periodo:d.p,tipo:'retiro',tarjeta:'',motivo:'Retiro / pago tarjeta',monto:v});commit()},
   retCuota:d=>{const c=D.cuotas.compras.find(x=>x.id===d.c),per=U.cuotasPer||curPer();D.cuotas.movs.push({id:nid('b'),periodo:per,compraId:c.id,tipo:'retiro',monto:valorCuotaPer(c,per),nota:''});commit()},
   retTodas:()=>{const per=U.cuotasPer||curPer();const p=D.cuotas.compras.filter(c=>cuotaEnPer(c,per)&&!cuotaPagada(c,per));
@@ -749,16 +818,18 @@ async function gdCarpeta(i){
   return GD.carpeta=c.id;
 }
 async function gdSubir(i){
+  if(bloqueada())throw new Error('La app está bloqueada.');
+  const datosD=D; // copia fija: si la app se bloquea a mitad de la subida, igual se sube lo correcto
   const carpeta=await gdCarpeta(i), nombre=`presupuesto_respaldo_${today()}.json`;
   const ex=((await(await gdFetch(`${GD.API}?q=${gdQ(`name='${nombre}' and '${carpeta}' in parents and trashed=false`)}&fields=files(id)`,{},i)).json()).files||[])[0];
   const fecha=new Date().toISOString();
-  const datos=JSON.stringify(Object.assign({},D,{ultimoRespaldo:fecha,ultimoDrive:fecha}),null,1);
+  const datos=JSON.stringify(Object.assign({},datosD,{ultimoRespaldo:fecha,ultimoDrive:fecha}),null,1);
   const meta=ex?{}:{name:nombre,parents:[carpeta],mimeType:'application/json'};
   const b='presupuesto'+Math.random().toString(36).slice(2);
   const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${datos}\r\n--${b}--`;
   await gdFetch(ex?`${GD.UP}/${ex.id}?uploadType=multipart`:`${GD.UP}?uploadType=multipart`,
     {method:ex?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body},i);
-  D.ultimoRespaldo=fecha;D.ultimoDrive=fecha;save();
+  datosD.ultimoRespaldo=fecha;datosD.ultimoDrive=fecha;if(D===datosD)save();
 }
 async function gdListar(i){
   const carpeta=await gdCarpeta(i);
@@ -776,7 +847,7 @@ function gdAuto(){
   GD.timer=setTimeout(gdAutoYa,60000);
 }
 function gdAutoYa(){
-  GD.timer=null;if(!gdConectado())return;
+  GD.timer=null;if(!gdConectado()||bloqueada())return;
   gdSubir(false).then(()=>{GD.estado='Respaldo automático en Drive ✓ '+hhmm(new Date());if(U.view==='ajustes')rerender()}).catch(()=>{});
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&GD.timer){clearTimeout(GD.timer);gdAutoYa()}});
@@ -802,6 +873,265 @@ function vDrive(){
     <div class="note">Último respaldo en Drive: ${ud?new Date(ud).toLocaleString('es-CL'):'nunca'}${gdConectado()?' · conectado':''}</div>
   </div>`;
 }
+
+/* ================= exportar a Excel (.xlsx) ================= */
+// Genera un .xlsx real (zip sin compresión + XML de Office), sin librerías externas.
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipStore(files,type){
+  const te=new TextEncoder(),parts=[],central=[];let off=0;
+  for(const f of files){
+    const nm=te.encode(f.name),d=typeof f.data==='string'?te.encode(f.data):f.data,crc=crc32(d);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),nm,d);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,0,true);c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer),nm);
+    off+=30+nm.length+d.length;
+  }
+  const cs=central.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type});
+}
+const xesc=s=>String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const colL=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+// celda: texto | número | null | {v,s}. Estilos: 1 negrita, 2 número, 3 número negrita, 4 fecha
+function xSheet(rows,widths){
+  const xr=rows.map((r,ri)=>`<row r="${ri+1}">${r.map((c,ci)=>{
+    let v=c,s=0;if(c&&typeof c==='object'){v=c.v;s=c.s||0}
+    if(v==null||v==='')return '';
+    const ref=colL(ci)+(ri+1);
+    if(typeof v==='number')return `<c r="${ref}" s="${s||2}"><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"${s?` s="${s}"`:''}><is><t xml:space="preserve">${xesc(v)}</t></is></c>`}).join('')}</row>`).join('');
+  const cols=widths?`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:'';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${xr}</sheetData></worksheet>`;
+}
+function xlsxBlob(sheets){
+  const usados=[],X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',NS='http://schemas.openxmlformats.org';
+  const nombre=n=>{const b=String(n).replace(/[\[\]:*?\/\\]/g,' ').replace(/^'+|'+$/g,'').trim().slice(0,31)||'Hoja';let x=b,i=2;while(usados.includes(x.toLowerCase()))x=b.slice(0,27)+' ('+(i++)+')';usados.push(x.toLowerCase());return x};
+  const sh=sheets.map((s,i)=>({name:nombre(s.name),file:`sheet${i+1}.xml`,xml:xSheet(s.rows,s.widths)}));
+  const files=[
+    {name:'[Content_Types].xml',data:`${X}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sh.map(s=>`<Override PartName="/xl/worksheets/${s.file}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+    {name:'_rels/.rels',data:`${X}<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:`${X}<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><sheets>${sh.map((s,i)=>`<sheet name="${xesc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:`${X}<Relationships xmlns="${NS}/package/2006/relationships">${sh.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/${s.file}"/>`).join('')}<Relationship Id="rId${sh.length+1}" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',data:`${X}<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+    ...sh.map(s=>({name:'xl/worksheets/'+s.file,data:s.xml})),
+  ];
+  return zipStore(files,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+function libroExcel(){
+  const B=v=>({v,s:1}),BN=v=>({v,s:3}),H=a=>a.map(B);
+  const fecha=d=>{if(!d)return null;const[y,m,dd]=d.split('-').map(Number);return{v:(Date.UTC(y,m-1,dd)-Date.UTC(1899,11,30))/864e5,s:4}};
+  const usa=k=>visible(k);
+  const S=[];
+  years().forEach(y=>{
+    const rows=[H(['Categoría','Ítem',...MC,'Total'])];
+    yearCats(y).forEach(c=>{
+      c.items.forEach(i=>rows.push([c.nombre,i.nombre,...i.v.map(v=>v==null?null:v),sum(i.v)]));
+      rows.push([B('Total '+c.nombre),'',...MESES.map((_,m)=>BN(catTotal(c,m))),BN(sum(c.items,i=>sum(i.v)))]);
+    });
+    rows.push([B('TOTAL'),'',...MESES.map((_,m)=>BN(monthTotal(y,m))),BN(sum(MESES.map((_,m)=>monthTotal(y,m))))]);
+    S.push({name:'Presupuesto '+y,rows,widths:[18,26,...MC.map(()=>11),13]});
+  });
+  if(usa('abonos')||D.abonosTC.length){
+    const ab=[...D.abonosTC].sort((a,b)=>a.periodo.localeCompare(b.periodo));
+    S.push({name:vt('abonos'),widths:[16,10,16,34,13],rows:[H(['Mes','Tipo',etqTC(),'Motivo','Monto']),
+      ...ab.map(a=>[perLabel(a.periodo),a.tipo==='retiro'?'Retiro':'Compra',a.tarjeta||'',a.motivo||'',a.tipo==='retiro'?-a.monto:a.monto]),
+      [B('Saldo guardado'),'','','',BN(saldoAbonosTC())]]});
+  }
+  if(usa('cuotas')||D.cuotas.compras.length){
+    S.push({name:vt('cuotas'),widths:[24,14,10,12,13,14,12,12,12,14,13],rows:[H(['Compra','Primera cuota','N° cuotas','Valor cuota','Valor 1ª cuota','Monto compra','Abonado','Retirado','Reservado','Deuda restante','Falta guardar']),
+      ...D.cuotas.compras.map(c=>{const i=compraInfo(c);return[c.item,perLabel(c.inicio),c.cuotas,c.valorCuota,c.primeraCuota!=null?c.primeraCuota:null,c.montoCompra,i.abon,i.ret,i.reservado,i.deuda,i.falta]}),
+      [B('Total'),'','','','','','','',BN(saldoCuotas()),BN(sum(D.cuotas.compras,c=>compraInfo(c).deuda)),'']]});
+    const cn=id=>(D.cuotas.compras.find(c=>c.id===id)||{}).item||'';
+    S.push({name:'Movimientos '+vt('cuotas'),widths:[16,24,10,13,34],rows:[H(['Mes','Compra','Tipo','Monto','Nota']),
+      ...[...D.cuotas.movs].sort((a,b)=>a.periodo.localeCompare(b.periodo)).map(m=>[perLabel(m.periodo),cn(m.compraId),m.tipo==='abono'?'Abono':'Retiro',m.tipo==='retiro'?-m.monto:m.monto,m.nota||''])]});
+  }
+  if(usa('vacaciones')||D.vacaciones.abonos.length){
+    const ap=D.vacaciones.aportantes;
+    S.push({name:vt('vacaciones'),widths:[6,16,...ap.map(()=>13),13],rows:[H(['#','Mes',...ap.map(p=>p.nombre),'Total']),
+      ...D.vacaciones.abonos.map((r,i)=>[i+1,r.fecha?perLabel(r.fecha):'',...ap.map(p=>r.montos[p.id]||0),vacFila(r)]),
+      [B('Total'),'',...ap.map(p=>BN(sum(D.vacaciones.abonos,r=>r.montos[p.id]))),BN(totalVac())]]});
+  }
+  if(usa('consorcio')){
+    const real=D.saldoReal&&D.saldoReal.monto;
+    S.push({name:vt('consorcio'),widths:[34,15],rows:[H(['Concepto','Monto']),
+      [vt('cuotas'),saldoCuotas()],[vt('vacaciones'),totalVac()],[vt('abonos'),saldoAbonosTC()],
+      ...D.fondos.map(f=>[f.nombre+' (fondo)',f.monto||0]),
+      [B('Saldo calculado'),BN(saldoConsorcio())],[],
+      ...(real!=null?[['Saldo real según cartola'+(D.saldoReal.fecha?' ('+dateLabel(D.saldoReal.fecha)+')':''),real],['Diferencia',real-saldoConsorcio()]]:[])]});
+  }
+  if(usa('inversiones')||D.inversiones.length){
+    const rows=[H(['Plataforma','Fecha','Monto','Nota'])];
+    D.inversiones.forEach(p=>[...p.movs].sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).forEach(m=>rows.push([p.nombre,fecha(m.fecha),m.monto,m.nota||''])));
+    rows.push([]);
+    D.inversiones.forEach(p=>{rows.push([B('Aportado '+p.nombre),'',BN(invAportado(p)),'']);if(p.valorActual!=null)rows.push(['Valor actual '+p.nombre,'',p.valorActual,''])});
+    S.push({name:vt('inversiones'),widths:[22,12,13,34],rows});
+  }
+  return S;
+}
+
+/* ================= seguridad: PIN, datos cifrados y huella ================= */
+const te8=new TextEncoder(),td8=new TextDecoder();
+const b64=b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const PIN_ITER=250000, LKEY='presupuesto_familiar_intentos';
+async function kdfPin(pin,salt,iter){const base=await crypto.subtle.importKey('raw',te8.encode(pin),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function cifrar(key,bytes){const iv=rnd(12);return{iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes))}}
+async function descifrar(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},key,unb64(o.ct)))}
+const importDek=raw=>crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt']);
+const guardarRec=()=>localStorage.setItem(SECKEY,JSON.stringify(SEC.rec));
+let cifBusy=false,cifOtra=false;
+async function guardarCifrado(){
+  if(cifBusy){cifOtra=true;return}
+  cifBusy=true;
+  try{do{cifOtra=false;const k=SEC.dek;if(!k)break;const txt=JSON.stringify(D);SEC.rec.data=await cifrar(k,te8.encode(txt));if(SEC.dek!==k)break;guardarRec();saveError=false}while(cifOtra)}
+  catch(e){saveError=true}
+  cifBusy=false;
+}
+async function verificarPin(pin){try{const r=SEC.rec;await descifrar(await kdfPin(pin,unb64(r.salt),r.iter),r.pin);return true}catch(e){return false}}
+async function activarPin(pin){
+  const raw=rnd(32),salt=rnd(16),dek=await importDek(raw);
+  const rec={v:1,salt:b64(salt),iter:PIN_ITER,pin:await cifrar(await kdfPin(pin,salt,PIN_ITER),raw),bio:null,data:await cifrar(dek,te8.encode(JSON.stringify(D)))};
+  localStorage.setItem(SECKEY,JSON.stringify(rec));
+  // comprueba que lo guardado se puede abrir antes de borrar la copia sin cifrar
+  const ok=JSON.parse(td8.decode(await descifrar(dek,JSON.parse(localStorage.getItem(SECKEY)).data)));
+  if(!ok||!ok.presupuesto){localStorage.removeItem(SECKEY);throw new Error('la verificación falló')}
+  SEC.rec=rec;SEC.raw=raw;SEC.dek=dek;localStorage.removeItem(KEY);
+}
+async function cambiarPin(pin){const salt=rnd(16);SEC.rec.salt=b64(salt);SEC.rec.iter=PIN_ITER;SEC.rec.pin=await cifrar(await kdfPin(pin,salt,PIN_ITER),SEC.raw);guardarRec()}
+function desactivarPin(){localStorage.setItem(KEY,JSON.stringify(D));localStorage.removeItem(SECKEY);SEC.rec=null;SEC.dek=null;if(SEC.raw)SEC.raw.fill(0);SEC.raw=null}
+async function abrirConRaw(raw){
+  const dek=await importDek(raw);
+  const data=JSON.parse(td8.decode(await descifrar(dek,SEC.rec.data)));
+  SEC.raw=raw;SEC.dek=dek;SEC.msg='';D=data;
+  try{localStorage.removeItem(LKEY)}catch(e){}
+  if(migrar(D))save();
+  if(!U.anio||!D.presupuesto[U.anio]){const ys=years(),cy=String(new Date().getFullYear());U.anio=ys.includes(cy)?cy:ys[ys.length-1]}
+  ocultarBloqueo();render();
+}
+function bloquear(){if(!SEC.rec||!SEC.dek)return;SEC.dek=null;if(SEC.raw)SEC.raw.fill(0);SEC.raw=null;D=esqueleto();U.abEdit=null;U.cuEdit=null;render()}
+const intentos=()=>readJSON(LKEY);
+function mostrarBloqueo(){
+  document.getElementById('nav').innerHTML='';document.getElementById('main').innerHTML='';
+  const el=document.getElementById('lock'),it=intentos(),espera=(it.hasta||0)>Date.now();
+  if(espera){SEC.msg=`Demasiados intentos. Espera ${Math.ceil((it.hasta-Date.now())/1000)} segundos.`;setTimeout(()=>{if(bloqueada()){SEC.msg='';mostrarBloqueo()}},it.hasta-Date.now()+200)}
+  el.innerHTML=`<div class="lockbox">
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+    <div class="b" style="font-size:18px">Presupuesto Familiar</div>
+    <div class="muted small">Ingresa tu PIN</div>
+    <form data-form="desbloquear"><input type="password" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN" ${espera?'disabled':''}>
+      <button class="btn primary" type="submit" style="width:100%;margin-top:10px" ${espera?'disabled':''}>Entrar</button></form>
+    ${SEC.rec.bio&&bioDisponible()?'<button class="btn" data-act="bioAbrir">Entrar con huella</button>':''}
+    <div class="msg" role="alert">${esc(SEC.msg)}</div>
+    <button class="lnk small" data-act="pinOlvido">Olvidé mi PIN</button></div>`;
+  el.hidden=false;
+  setTimeout(()=>{const i=el.querySelector('input');if(i&&!i.disabled)i.focus()},60);
+}
+function ocultarBloqueo(){const el=document.getElementById('lock');el.hidden=true;el.innerHTML=''}
+let ocultaDesde=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){ocultaDesde=Date.now();return}
+  if(SEC.rec&&SEC.dek&&ocultaDesde&&Date.now()-ocultaDesde>60000)bloquear();
+  ocultaDesde=0;
+});
+/* huella: WebAuthn con la extensión PRF, que entrega un secreto solo tras verificar la huella; con él se cifra la clave de los datos */
+const bioDisponible=()=>!!(window.PublicKeyCredential&&navigator.credentials&&/^https?:$/.test(location.protocol));
+async function bioKek(out){const base=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:te8.encode('presupuesto-huella')},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const SIN_PRF='Este celular no permite usar la huella para proteger los datos. Puedes seguir usando el PIN.';
+async function bioPrf(id,salt){
+  const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+  const r=a.getClientExtensionResults(),o=r&&r.prf&&r.prf.results&&r.prf.results.first;
+  if(!o)throw new Error(SIN_PRF);return o;
+}
+async function bioActivar(){
+  const salt=rnd(32);
+  const cred=await navigator.credentials.create({publicKey:{rp:{name:'Presupuesto Familiar'},user:{id:rnd(16),name:'Presupuesto Familiar',displayName:'Presupuesto Familiar'},
+    challenge:rnd(32),pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,attestation:'none',
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},extensions:{prf:{eval:{first:salt}}}}});
+  const ext=cred.getClientExtensionResults();
+  if(!ext.prf||ext.prf.enabled===false)throw new Error(SIN_PRF);
+  const out=(ext.prf.results&&ext.prf.results.first)||await bioPrf(cred.rawId,salt);
+  SEC.rec.bio={id:b64(cred.rawId),salt:b64(salt),w:await cifrar(await bioKek(out),SEC.raw)};
+  guardarRec();
+}
+async function bioAbrir(){const b=SEC.rec.bio;const raw=await descifrar(await bioKek(await bioPrf(unb64(b.id),unb64(b.salt))),b.w);await abrirConRaw(raw)}
+const msgErr=e=>e&&e.name==='NotAllowedError'?'Se canceló o no se reconoció la huella.':(e&&e.message)||'Error desconocido';
+const pinInput=(name,label)=>`<label>${label}<input type="password" name="${name}" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" style="width:100px" required></label>`;
+function vSeguridad(){
+  if(!window.crypto||!crypto.subtle)return '<p class="small" style="margin:0">Este navegador no permite cifrar los datos.</p>';
+  const ok=SEC.ok?`<div class="note" style="color:var(--text-2)">${esc(SEC.ok)}</div>`:'';
+  if(!SEC.rec)return `<p class="small" style="margin-top:0">Protege la app con un PIN de 4 a 6 dígitos. Tus datos quedan cifrados en este dispositivo y se pide el PIN al abrir la app o al volver a ella después de 1 minuto.</p>
+    <form data-form="pinActivar" class="formrow">${pinInput('a','PIN nuevo')}${pinInput('b','Repetir PIN')}<button class="btn primary" type="submit">Activar PIN</button></form>
+    <div class="note">Si olvidas el PIN, se borran los datos de este dispositivo y los recuperas desde tu respaldo en Google Drive. Respalda antes de activarlo.</div>${ok}`;
+  const bio=SEC.rec.bio;
+  return `<p class="small" style="margin-top:0"><span class="pill ok">PIN activo</span> Datos cifrados en este dispositivo. Se bloquea al salir de la app por más de 1 minuto.</p>
+    <div class="rowgap"><button class="btn" data-act="bloquearYa">Bloquear ahora</button>
+    ${bioDisponible()?(bio?'<button class="btn" data-act="bioQuitar">Quitar huella</button>':'<button class="btn primary" data-act="bioActivar">Activar huella</button>'):''}</div>
+    ${bio?'<div class="note">Huella activa: puedes entrar con la huella o con el PIN.</div>':''}${ok}
+    <details style="margin-top:12px"><summary><span class="t">Cambiar PIN</span></summary><form data-form="pinCambiar" class="formrow inner">${pinInput('actual','PIN actual')}${pinInput('a','PIN nuevo')}${pinInput('b','Repetir')}<button class="btn" type="submit">Cambiar</button></form></details>
+    <details><summary><span class="t">Desactivar PIN</span></summary><form data-form="pinDesactivar" class="formrow inner">${pinInput('actual','PIN actual')}<button class="btn danger" type="submit">Desactivar</button></form></details>`;
+}
+const pinValido=p=>/^\d{4,6}$/.test(p);
+Object.assign(FORM,{
+  desbloquear:f=>{
+    const pin=f.elements.pin.value,it=intentos();if((it.hasta||0)>Date.now())return;
+    if(!pinValido(pin)){SEC.msg='El PIN tiene de 4 a 6 dígitos.';mostrarBloqueo();return}
+    f.querySelector('button').disabled=true;SEC.msg='Verificando…';f.parentNode.querySelector('.msg').textContent=SEC.msg;
+    const r=SEC.rec;
+    kdfPin(pin,unb64(r.salt),r.iter).then(k=>descifrar(k,r.pin)).then(abrirConRaw,()=>{
+      const n=(it.n||0)+1;const o={n};if(n%5===0){o.hasta=Date.now()+(n>=10?300000:30000)}
+      localStorage.setItem(LKEY,JSON.stringify(o));SEC.msg=n%5===0?'':'PIN incorrecto.';mostrarBloqueo()})
+    .catch(e=>{SEC.msg='No se pudieron abrir los datos: '+e.message;mostrarBloqueo()});
+  },
+  pinActivar:f=>{const a=f.elements.a.value,b=f.elements.b.value;
+    if(!pinValido(a)){alert('El PIN debe tener de 4 a 6 números.');return}if(a!==b){alert('Los PIN no coinciden.');return}
+    activarPin(a).then(()=>{SEC.ok='PIN activado ✓. Tus datos ya están cifrados en este dispositivo.';render()}).catch(e=>alert('No se pudo activar el PIN: '+e.message))},
+  pinCambiar:f=>{const c=f.elements.actual.value,a=f.elements.a.value,b=f.elements.b.value;
+    if(!pinValido(a)){alert('El PIN nuevo debe tener de 4 a 6 números.');return}if(a!==b){alert('Los PIN nuevos no coinciden.');return}
+    verificarPin(c).then(ok=>{if(!ok){alert('El PIN actual no es correcto.');return}return cambiarPin(a).then(()=>{SEC.ok='PIN cambiado ✓';render()})}).catch(e=>alert('Error: '+e.message))},
+  pinDesactivar:f=>{const c=f.elements.actual.value;
+    verificarPin(c).then(ok=>{if(!ok){alert('El PIN actual no es correcto.');return}
+      if(!confirm('Tus datos quedarán sin cifrar en este dispositivo y la app no pedirá PIN. ¿Desactivar?'))return;desactivarPin();SEC.ok='PIN desactivado.';render()})},
+});
+
+/* ================= acciones de configuración, Excel y seguridad ================= */
+Object.assign(CH,{
+  cfgSecT:t=>{const s=cfgSec(t.dataset.k),v=t.value.trim();if(v)s.t=v;else delete s.t;commit()},
+  cfgSecVis:t=>{const s=cfgSec(t.dataset.k);if(t.checked)delete s.oculta;else s.oculta=true;commit()},
+  cfgCuenta:t=>{D.cfg=D.cfg||{};const v=t.value.trim();if(v&&v!=='Consorcio')D.cfg.cuenta=v;else delete D.cfg.cuenta;commit()},
+  cfgEtqTC:t=>{D.cfg=D.cfg||{};const v=t.value.trim();if(v&&v!=='Tarjeta')D.cfg.etqTarjeta=v;else delete D.cfg.etqTarjeta;commit()},
+  tcName:t=>{const i=+t.dataset.i,old=D.tarjetas[i],n=t.value.trim();if(!n||n===old){t.value=old;return}
+    if(D.tarjetas.includes(n)){alert('Ya existe una opción con ese nombre.');t.value=old;return}
+    D.tarjetas[i]=n;D.abonosTC.forEach(a=>{if(a.tarjeta===old)a.tarjeta=n});if(U.abTC===old)U.abTC=n;if(U.filtroTC===old)U.filtroTC=n;commit()},
+  cfgCatName:t=>{const c=yearCats(U.anio).find(x=>x.id===t.dataset.c);const n=t.value.trim();if(n)c.nombre=n;else t.value=c.nombre;commit()},
+});
+Object.assign(ACT,{
+  tcAdd:()=>{const n=ask(`Nueva opción para "${etqTC()}":`);if(!n)return;if(D.tarjetas.includes(n)){alert('Ya existe.');return}D.tarjetas.push(n);commit()},
+  tcDel:d=>{const t=D.tarjetas[+d.i],n=D.abonosTC.filter(a=>a.tarjeta===t).length;
+    if(!confirm(n?`"${t}" tiene ${n} registros. Se quita de la lista, pero esos registros conservan el nombre. ¿Continuar?`:`¿Quitar "${t}"?`))return;D.tarjetas.splice(+d.i,1);commit()},
+  tcMove:d=>{const a=D.tarjetas,i=+d.i,j=i+ +d.d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];commit()},
+  cfgCatAdd:()=>{const n=ask('Nombre de la nueva categoría:');if(!n||!D.presupuesto[U.anio])return;yearCats(U.anio).push({id:nid('c'),nombre:n,items:[{id:nid('i'),nombre:n,v:Array(12).fill(null)}]});commit()},
+  cfgCatDel:d=>{const a=yearCats(U.anio),c=a.find(x=>x.id===d.c);const t=sum(c.items,i=>sum(i.v.map(v=>Math.abs(v||0))));
+    if(!confirm(`¿Eliminar la categoría "${c.nombre}" del año ${U.anio}${t?' con todos sus montos':''}?`))return;a.splice(a.indexOf(c),1);if(U.cat===c.id)U.cat=null;commit()},
+  cfgCatMove:d=>{const a=yearCats(U.anio),c=a.find(x=>x.id===d.c),i=a.indexOf(c),j=i+ +d.d;if(j<0||j>=a.length)return;a.splice(i,1);a.splice(j,0,c);commit()},
+  xlsx:()=>{try{const b=xlsxBlob(libroExcel());download(`presupuesto_${today()}.xlsx`,b,b.type)}catch(e){alert('No se pudo generar el Excel: '+e.message)}},
+  bloquearYa:()=>bloquear(),
+  bioActivar:()=>{SEC.ok='Sigue las indicaciones del celular…';render();bioActivar().then(()=>{SEC.ok='Huella activada ✓';render()}).catch(e=>{SEC.ok='⚠ '+msgErr(e);render()})},
+  bioQuitar:()=>{if(!confirm('¿Quitar la entrada con huella? Seguirás entrando con el PIN.'))return;SEC.rec.bio=null;guardarRec();SEC.ok='Huella quitada.';render()},
+  bioAbrir:()=>{SEC.msg='';bioAbrir().catch(e=>{SEC.msg=msgErr(e);mostrarBloqueo()})},
+  pinOlvido:()=>{
+    if(!confirm('Sin el PIN no se pueden abrir los datos guardados en este dispositivo. Se borrarán de este dispositivo y podrás recuperarlos desde tu respaldo en Google Drive. ¿Continuar?'))return;
+    if(!confirm('Confirma: se borrarán los datos de este dispositivo. Esta acción no se puede deshacer.'))return;
+    localStorage.removeItem(SECKEY);localStorage.removeItem(KEY);localStorage.removeItem(LKEY);location.reload()},
+});
 
 /* ================= eventos ================= */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act](b.dataset,b)}});
