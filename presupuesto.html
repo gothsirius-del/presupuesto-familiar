@@ -161,7 +161,7 @@ summary .m{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
 </div>
 <div id="lock" hidden></div>
 <input type="file" id="fileImport" accept=".json,application/json" hidden>
-<script id="seed" type="application/json">{"version": 1, "anio": 2026, "vacio": true, "tarjetas": ["BCI", "CENCOSUD", "CONSORCIO", "FALABELLA", "INTERNACIONAL"], "presupuesto": {"2026": [{"id": "c1", "nombre": "Gastos", "items": [{"id": "i2", "nombre": "Gasto", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}]}]}, "vacaciones": {"aportantes": [], "abonos": []}, "inversiones": [], "abonosTC": [], "cuotas": {"compras": [], "movs": []}, "fondos": [], "_seq": 2}</script>
+<script id="seed" type="application/json">{"version": 1, "anio": 2026, "vacio": true, "tarjetas": ["Tarjeta 1", "Tarjeta 2"], "presupuesto": {"2026": [{"id": "c1", "nombre": "Hogar", "items": [{"id": "i2", "nombre": "Arriendo / dividendo", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}, {"id": "i3", "nombre": "Gastos comunes", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}, {"id": "i4", "nombre": "Luz", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}, {"id": "i5", "nombre": "Agua", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}, {"id": "i6", "nombre": "Gas", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}, {"id": "i7", "nombre": "Internet y teléfono", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}]}, {"id": "c8", "nombre": "Alimentación", "items": [{"id": "i9", "nombre": "Supermercado", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}, {"id": "i10", "nombre": "Feria / verdulería", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}]}, {"id": "c11", "nombre": "Transporte", "items": [{"id": "i12", "nombre": "Bencina / transporte público", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}, {"id": "i13", "nombre": "Mantención auto", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}]}, {"id": "c14", "nombre": "Salud", "items": [{"id": "i15", "nombre": "Isapre / Fonasa", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}, {"id": "i16", "nombre": "Farmacia", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}]}, {"id": "c17", "nombre": "Educación", "items": [{"id": "i18", "nombre": "Colegiatura", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}, {"id": "i19", "nombre": "Materiales", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}]}, {"id": "c20", "nombre": "Tarjetas y créditos", "items": [{"id": "i21", "nombre": "Tarjeta de crédito", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}, {"id": "i22", "nombre": "Crédito de consumo", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}]}, {"id": "c23", "nombre": "Otros", "items": [{"id": "i24", "nombre": "Varios", "v": [null, null, null, null, null, null, null, null, null, null, null, null]}]}]}, "vacaciones": {"aportantes": [{"id": "p25", "nombre": "Yo"}], "abonos": []}, "inversiones": [], "abonosTC": [], "cuotas": {"compras": [], "movs": []}, "fondos": [], "cfg": {"cuenta": "cuenta de ahorro", "secciones": {"consorcio": {"t": "Cuenta de ahorro"}}}, "_seq": 25}</script>
 <script>
 "use strict";
 /* ================= utilidades ================= */
@@ -240,6 +240,12 @@ const valorCuotaPer=(c,p)=>valorCuotaK(c,cuotaN(c,p));
 /* ================= migraciones de datos ================= */
 // Se aplican al abrir la app y al cargar un respaldo; cada una revisa si ya se hizo.
 function migrar(o){
+  // app recién instalada (sin datos aún): si cambió el año, parte en el año actual con las mismas categorías
+  const cy=String(new Date().getFullYear());
+  if(o.vacio&&o.presupuesto&&!o.presupuesto[cy]){
+    const base=o.presupuesto[Object.keys(o.presupuesto).sort().pop()]||[];
+    o.presupuesto={[cy]:base.map(c=>({id:c.id,nombre:c.nombre,items:c.items.map(i=>({id:i.id,nombre:i.nombre,v:Array(12).fill(null)}))}))};o.anio=+cy;
+  }
   // 28-11-2026: el fondo "CTA 679 (ex Seguro)" pasa a Compras en cuotas como "Salud"
   // (retiros: 22.333 en nov-2026 y luego 13.333 mensuales hasta mayo-2027)
   const f=(o.fondos||[]).find(x=>/CTA\s*679/i.test(x.nombre||''));
@@ -286,7 +292,7 @@ function statusText(){
 }
 function backupBanner(){
   const gd=gdDisponible();
-  if(D.vacio) return `<div class="banner"><span>Esta app aún no tiene tus datos. Recupéralos desde Google Drive o carga un archivo de respaldo (.json).</span><span class="rowgap">${gd?'<button class="btn sm" data-act="gdIr">Recuperar desde Drive</button>':''}<button class="btn sm" data-act="importar">Cargar archivo</button></span></div>`;
+  if(D.vacio) return `<div class="banner"><span><b>¡Bienvenido!</b> Empieza a registrar tus gastos de cero, o si ya usabas la app, recupera tus datos desde un respaldo.</span><span class="rowgap"><button class="btn sm primary" data-act="empezar">Empezar de cero</button>${gd?'<button class="btn sm" data-act="gdIr">Recuperar desde Drive</button>':''}<button class="btn sm" data-act="importar">Cargar archivo</button></span></div>`;
   const u=D.ultimoRespaldo; let dias=u?Math.floor((Date.now()-new Date(u).getTime())/864e5):null;
   if(dias!=null&&dias<7) return '';
   const msg=u?`Tu último respaldo fue hace ${dias} días.`:'Aún no has descargado un respaldo de tus datos.';
@@ -618,7 +624,7 @@ function vAjustes(){
   const u=D.ultimoRespaldo;
   return `<div class="two">
   <div class="card"><div class="card-h"><h2>Respaldo de datos</h2></div>
-    <p class="small" style="margin-top:0">Tus datos se guardan automáticamente en este navegador, en este computador. Descarga un respaldo cada cierto tiempo (por ejemplo, a OneDrive) para no perderlos y para poder abrirlos en otro equipo.</p>
+    <p class="small" style="margin-top:0">Tus datos se guardan automáticamente en este dispositivo. Descarga un respaldo cada cierto tiempo (o usa el respaldo en Google Drive) para no perderlos y para poder abrirlos en otro equipo.</p>
     <div class="rowgap"><button class="btn primary" data-act="exportar">Descargar respaldo</button><button class="btn" data-act="importar">Cargar respaldo…</button></div>
     <div class="note">Último respaldo: ${u?new Date(u).toLocaleString('es-CL'):'nunca'}</div>
   </div>
@@ -631,9 +637,13 @@ function vAjustes(){
     <p class="small" style="margin-top:0">Nombres de secciones, cuenta de ahorro, tarjetas, aportantes, categorías y seguridad con PIN.</p>
     <button class="btn" data-act="go" data-v="config">Abrir configuración</button>
   </div>
-  <div class="card"><div class="card-h"><h2>Restablecer</h2></div>
-    <p class="small" style="margin-top:0">Vuelve a los datos originales importados desde el Excel "Presupuesto 2026". Se borra todo lo registrado en la app.</p>
-    <button class="btn danger" data-act="reset">Restablecer datos del Excel</button>
+  ${gdDisponible()?`<div class="card"><div class="card-h"><h2>Compartir la app</h2></div>
+    <p class="small" style="margin-top:0">Envía el enlace para que otra persona instale la app. Cada persona tiene sus propios datos: nadie ve los tuyos.</p>
+    <button class="btn" data-act="compartir">Compartir enlace</button>${U._copiado?'<span class="small muted" style="margin-left:8px">Enlace copiado ✓</span>':''}
+  </div>`:''}
+  <div class="card"><div class="card-h"><h2>${SEED.vacio?'Borrar datos':'Restablecer'}</h2></div>
+    <p class="small" style="margin-top:0">${SEED.vacio?'Borra todo lo registrado en este dispositivo y deja la app como recién instalada. Descarga un respaldo antes si quieres conservar algo.':'Vuelve a los datos originales importados desde el Excel "Presupuesto 2026". Se borra todo lo registrado en la app.'}</p>
+    <button class="btn danger" data-act="reset">${SEED.vacio?'Borrar todos los datos':'Restablecer datos del Excel'}</button>
   </div></div>`;
 }
 
@@ -733,7 +743,13 @@ const ACT={
   csv:()=>{const y=U.anio,rows=[['Categoría','Ítem',...MESES,'Total']];yearCats(y).forEach(c=>c.items.forEach(i=>rows.push([c.nombre,i.nombre,...i.v.map(v=>v??''),sum(i.v)])));
     rows.push(['TOTAL','',...MESES.map((_,m)=>monthTotal(y,m)),sum(MESES.map((_,m)=>monthTotal(y,m)))]);
     download(`presupuesto_${y}.csv`,'﻿'+rows.map(r=>r.map(x=>{x=String(x);return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(';')).join('\r\n'),'text/csv')},
-  reset:()=>{if(!confirm('¿Borrar todo lo registrado y volver a los datos originales del Excel?'))return;if(!confirm('Confirma nuevamente: esta acción no se puede deshacer.'))return;D=JSON.parse(JSON.stringify(SEED));U.cat=null;commit()},
+  reset:()=>{if(!confirm(SEED.vacio?'¿Borrar todo lo registrado en este dispositivo?':'¿Borrar todo lo registrado y volver a los datos originales del Excel?'))return;if(!confirm('Confirma nuevamente: esta acción no se puede deshacer.'))return;
+    D=JSON.parse(JSON.stringify(SEED));migrar(D);U.cat=null;U.view='resumen';const ys=years();U.anio=ys[ys.length-1];save();rerender()},
+  empezar:()=>{delete D.vacio;commit()},
+  compartir:()=>{const url=location.origin+location.pathname.replace(/[^/]*$/,'');
+    const txt='Te comparto Presupuesto Familiar, una app para ordenar tus gastos. Ábrela en Chrome y toca "Instalar app". Tus datos quedan solo en tu celular.';
+    if(navigator.share){navigator.share({title:'Presupuesto Familiar',text:txt,url}).catch(()=>{});return}
+    (navigator.clipboard?navigator.clipboard.writeText(txt+' '+url):Promise.reject()).then(()=>{U._copiado=true;render();setTimeout(()=>{U._copiado=false;if(U.view==='ajustes')render()},3000)},()=>prompt('Copia este enlace:',url))},
 };
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 
@@ -796,8 +812,8 @@ function gdToken(interactivo){
   if(!interactivo)return Promise.reject(new Error('Sin sesión de Google'));
   return gdCargarLib().then(()=>new Promise((ok,err)=>{
     google.accounts.oauth2.initTokenClient({client_id:GD.CLIENT,scope:GD.SCOPE,
-      callback:r=>{if(r.error)return err(new Error('Google no dio permiso ('+r.error+')'));GD.token=r.access_token;GD.exp=Date.now()+(+r.expires_in||3600)*1000;ok(GD.token)},
-      error_callback:e=>err(new Error(e&&e.type==='popup_closed'?'Se cerró la ventana de Google sin conectar.':'No se pudo abrir la ventana de Google.'))
+      callback:r=>{if(r.error)return err(new Error(r.error==='access_denied'?'Google no dio acceso. Si viste "Acceso bloqueado", tu cuenta aún no está autorizada para el respaldo en Drive: pide a quien te compartió la app que la agregue. Mientras tanto usa "Descargar respaldo".':'Google no dio permiso ('+r.error+')'));GD.token=r.access_token;GD.exp=Date.now()+(+r.expires_in||3600)*1000;ok(GD.token)},
+      error_callback:e=>err(new Error(e&&e.type==='popup_closed'?'Se cerró la ventana de Google sin conectar. Si Google mostró "Acceso bloqueado", tu cuenta aún no está autorizada para el respaldo en Drive: pide a quien te compartió la app que la agregue. Mientras tanto usa "Descargar respaldo".':'No se pudo abrir la ventana de Google.'))
     }).requestAccessToken({prompt:''});
   }));
 }
