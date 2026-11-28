@@ -134,6 +134,8 @@ summary .m{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
 .note{font-size:12px;color:var(--muted);margin-top:10px}
 .empty{color:var(--muted);padding:14px 0}
 .rowgap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.formrow label.full{flex:1 1 100%;min-width:0}
+select.selcompra{width:100%;max-width:100%;text-overflow:ellipsis}
 table.gm td:first-child{width:100%}
 table.gm input.name{width:100%;min-width:110px}
 table.gm input.cell{width:110px}
@@ -572,6 +574,10 @@ function mesSinCuotas(p){
   const ret=sum(u.filter(m=>m.tipo==='retiro'&&m.periodo===p),m=>m.monto),comp=sum(cs,a=>a.monto);
   return{cs,comprado:comp,abonado:ab,retirado:ret,pendiente:ab-ret,falta:Math.max(0,comp-ab)};
 }
+const corto=(s,n=24)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
+// Abono repartido entre las cuotas: lo provisionado de cada cuota es proporcional a su valor
+// (reservado × valor de la cuota ÷ deuda restante), sin pasar del valor de la cuota.
+function provCuota(c,per){const i=compraInfo(c),v=valorCuotaK(c,cuotaN(c,per));if(i.deuda<=0||i.reservado<=0)return 0;return Math.min(v,Math.round(i.reservado*v/i.deuda))}
 const opcTarjetas=sel=>D.tarjetas.map(t=>`<option ${t===sel?'selected':''}>${esc(t)}</option>`).join('');
 function vCompras(){
   const tab=U.compTab==='cuotas'?'cuotas':'uno',ed=U.compEdit;
@@ -618,12 +624,13 @@ function vCompras(){
     const ver=cs.filter(x=>U.verTerminadas||!x.i.terminada),nTerm=cs.length-activas.length;
     lista=`<div class="card"><div class="card-h"><h2>Compras en cuotas</h2>
       <label class="rowgap small"><input type="checkbox" data-ch="verTerminadas" ${U.verTerminadas?'checked':''}> Mostrar terminadas (${nTerm})</label></div>
-      <div class="scroll" data-sk="cu"><table><thead><tr><th class="l">Compra</th><th class="l">Período</th><th class="l">Avance</th><th>Valor cuota</th><th>Monto</th><th>Abonado</th><th>Reservado</th><th>Deuda restante</th><th>Falta abonar</th><th></th></tr></thead><tbody>
+      <div class="scroll" data-sk="cu"><table><thead><tr><th class="l">Compra</th><th class="l">Período</th><th class="l">Avance</th><th>Valor cuota</th><th>Monto</th><th>Abonado</th><th>Reservado</th><th>Provisión por cuota</th><th>Deuda restante</th><th>Falta abonar</th><th></th></tr></thead><tbody>
       ${ver.map(({c,i})=>`<tr><td class="l b">${esc(c.item)}${c.tarjeta?`<div class="small muted">${esc(c.tarjeta)}</div>`:''}</td><td class="l">${perShort(c.inicio)} → ${perShort(i.fin)}</td>
         <td class="l"><span class="prog"><i style="width:${(i.pagadas/c.cuotas*100).toFixed(0)}%"></i></span>${i.pagadas}/${c.cuotas}</td>
-        <td>${money(c.valorCuota)}${c.primeraCuota!=null?`<div class="small muted">1ª: ${money(c.primeraCuota)}</div>`:''}</td><td>${money(c.montoCompra)}</td><td>${money(i.abon)}</td><td class="b">${money(i.reservado)}</td><td>${money(i.deuda)}</td>
+        <td>${money(c.valorCuota)}${c.primeraCuota!=null?`<div class="small muted">1ª: ${money(c.primeraCuota)}</div>`:''}</td><td>${money(c.montoCompra)}</td><td>${money(i.abon)}</td><td class="b">${money(i.reservado)}</td>
+        <td>${i.terminada?'–':(()=>{const p=perAdd(c.inicio,i.pagadas),pv=provCuota(c,p),v=valorCuotaPer(c,p);return `<span class="${pv<v?'neg':''}">${money(pv)}</span><div class="small muted">de ${money(v)}</div>`})()}</td><td>${money(i.deuda)}</td>
         <td class="${i.falta?'neg':''}">${money(i.falta)}</td>
-        <td><button class="btn sm" data-act="compAbono" data-id="${c.id}">+ Abono</button><button class="x" data-act="compEdit" data-t="cuotas" data-id="${c.id}" title="Editar">✎</button><button class="x" data-act="compDel" data-t="cuotas" data-id="${c.id}" title="Eliminar">✕</button></td></tr>`).join('')||'<tr><td colspan="10" class="l empty">Sin compras en cuotas activas.</td></tr>'}
+        <td><button class="btn sm" data-act="compAbono" data-id="${c.id}">+ Abono</button><button class="x" data-act="compEdit" data-t="cuotas" data-id="${c.id}" title="Editar">✎</button><button class="x" data-act="compDel" data-t="cuotas" data-id="${c.id}" title="Eliminar">✕</button></td></tr>`).join('')||'<tr><td colspan="11" class="l empty">Sin compras en cuotas activas.</td></tr>'}
       </tbody></table></div>
     </div>`;
   }
@@ -640,11 +647,12 @@ function vCompras(){
 function vAbonos(){
   const per=U.abPer2||curPer(),s1=mesSinCuotas(per);
   const cs=D.cuotas.compras.map(c=>({c,i:compraInfo(c)})),due=cs.filter(x=>cuotaEnPer(x.c,per));
-  const duePend=sum(due.filter(x=>!cuotaPagada(x.c,per)),x=>valorCuotaPer(x.c,per));
+  const pendC=due.filter(x=>!cuotaPagada(x.c,per)),duePend=sum(pendC,x=>provCuota(x.c,per));
   const enMes=t=>sum(D.cuotas.movs.filter(m=>m.periodo===per&&m.tipo===t),m=>m.monto);
   const desde=perAdd(curPer(),-2);
-  const opc1=D.abonosTC.filter(a=>a.periodo>=desde||abonadoDe(a.id)<a.monto&&a.periodo>=perAdd(curPer(),-12)).sort((a,b)=>b.periodo.localeCompare(a.periodo));
-  const opcC=cs.filter(x=>!x.i.terminada);
+  // solo compras a las que les falta abonar (sin abono o con abono parcial)
+  const opc1=D.abonosTC.filter(a=>abonadoDe(a.id)<a.monto).sort((a,b)=>b.periodo.localeCompare(a.periodo));
+  const opcC=cs.filter(x=>!x.i.terminada&&x.i.falta>0);
   const fl=U.movFiltro||'todos',movs=D.cuotas.movs.filter(m=>fl==='todos'||(fl==='uno'?m.uno:!m.uno));
   const pers=[...new Set(movs.map(m=>m.periodo))].sort().reverse();
   return `<div class="kpis">
@@ -656,10 +664,10 @@ function vAbonos(){
     <div class="card"><div class="card-h"><h2>Registrar abono</h2></div>
       <form data-form="abono2" class="formrow">
         <label>Mes<input type="month" name="periodo" value="${curPer()}" required></label>
-        <label style="flex:1;min-width:180px">Compra<select name="compraId" required>
-          <option value="" disabled selected>Elige la compra…</option>
-          ${opc1.length?`<optgroup label="Sin cuotas">${opc1.map(a=>`<option value="${a.id}">${esc(perShort(a.periodo)+' · '+a.motivo+' · '+money(a.monto))}</option>`).join('')}</optgroup>`:''}
-          ${opcC.length?`<optgroup label="En cuotas">${opcC.map(({c})=>`<option value="${c.id}">${esc(c.item+' · '+money(c.montoCompra))}</option>`).join('')}</optgroup>`:''}
+        <label class="full">Compra<select name="compraId" class="selcompra" data-ch="abSel" required>
+          <option value="" disabled selected>${opc1.length||opcC.length?'Elige la compra…':'No hay compras por abonar'}</option>
+          ${opc1.length?`<optgroup label="Sin cuotas">${opc1.map(a=>{const f=a.monto-abonadoDe(a.id);return `<option value="${a.id}" data-falta="${f}">${esc(perShort(a.periodo)+' · '+corto(a.motivo)+' · falta '+money(f))}</option>`}).join('')}</optgroup>`:''}
+          ${opcC.length?`<optgroup label="En cuotas">${opcC.map(({c,i})=>`<option value="${c.id}" data-falta="${i.falta}">${esc(corto(c.item)+' · falta '+money(i.falta))}</option>`).join('')}</optgroup>`:''}
           <option value="_ninguna">Sin compra asociada</option></select></label>
         <label>Monto<input type="text" inputmode="numeric" class="num" name="monto" style="width:110px" required></label>
         <label style="flex:1;min-width:100px">Nota<input type="text" name="nota"></label>
@@ -673,8 +681,12 @@ function vAbonos(){
         ${s1.pendiente>0?`<button class="btn sm primary" data-act="abRetiro" data-p="${per}">Registrar retiro de ${money(s1.pendiente)}</button>`:s1.abonado?'<span class="pill ok">Retirado</span>':''}</div>
       <div class="small muted" style="margin-bottom:6px">Cuotas de ${perLabel(per)}</div>
       ${due.length?`<table><tbody>${due.map(({c})=>{const k=cuotaN(c,per),ok=cuotaPagada(c,per);
-        return `<tr><td class="l">${esc(c.item)}<div class="small muted">cuota ${k} de ${c.cuotas}</div></td><td>${money(valorCuotaK(c,k))}</td><td>${ok?'<span class="pill ok">Retirada</span>':`<button class="btn sm" data-act="retCuota" data-c="${c.id}">Registrar retiro</button>`}</td></tr>`}).join('')}</tbody></table>
-        ${duePend?`<button class="btn sm primary" data-act="retTodas" style="margin-top:10px">Retirar todas las pendientes (${money(duePend)})</button>`:''}`:'<div class="empty" style="padding:4px 0">No hay cuotas este mes.</div>'}
+        const v=valorCuotaK(c,k),pv=ok?0:provCuota(c,per);
+        return `<tr><td class="l">${esc(c.item)}<div class="small muted">cuota ${k} de ${c.cuotas} · ${money(v)}</div></td>
+          <td>${ok?'':`<span class="small muted">provisionado</span><div class="${pv<v?'neg':''}">${money(pv)}</div>`}</td>
+          <td>${ok?'<span class="pill ok">Retirada</span>':`<button class="btn sm" data-act="retCuota" data-c="${c.id}">Retirar ${money(pv)}</button>`}</td></tr>`}).join('')}</tbody></table>
+        ${pendC.length?`<button class="btn sm primary" data-act="retTodas" style="margin-top:10px">Retirar todas las pendientes (${money(duePend)})</button>`:''}
+        <div class="note">En las compras en cuotas el abono se reparte entre las cuotas que faltan: se retira solo lo provisionado de cada cuota; el resto lo pagas por fuera.</div>`:'<div class="empty" style="padding:4px 0">No hay cuotas este mes.</div>'}
     </div>
   </div>
   <div class="card"><div class="card-h"><h2>Movimientos</h2>
@@ -1321,8 +1333,12 @@ Object.assign(FORM,{
       if(ed){const a=compra1(ed.id);Object.assign(a,{periodo:per,tarjeta:d.tarjeta,motivo,monto:mto});id=a.id}
       else{id=nid('a');D.abonosTC.push({id,periodo:per,tipo:'compra',tarjeta:d.tarjeta,motivo,monto:mto});U.open['cp-'+per]=true;U.compTab='uno'}
     }else{
-      const pc=parseNum(d.primeraCuota);if(Number.isNaN(pc)){alert('Valor de la 1ª cuota no válido');return}
-      let vc=parseNum(d.valorCuota);if(vc==null)vc=pc!=null?Math.round((mto-pc)/(n-1)):Math.round(mto/n);if(Number.isNaN(vc)){alert('Valor cuota no válido');return}
+      let pc=parseNum(d.primeraCuota);if(Number.isNaN(pc)){alert('Valor de la 1ª cuota no válido');return}
+      let vc=parseNum(d.valorCuota);if(Number.isNaN(vc)){alert('Valor cuota no válido');return}
+      if(vc==null){
+        if(pc!=null)vc=Math.round((mto-pc)/(n-1));
+        else{vc=Math.floor(mto/n);if(vc*n!==mto)pc=mto-vc*(n-1)} // la 1ª cuota absorbe el redondeo: las cuotas suman exacto el monto
+      }
       const o={item:motivo,tarjeta:d.tarjeta,periodo:per,inicio:d.inicio||perAdd(per,1),cuotas:n,montoCompra:mto,valorCuota:vc};
       if(ed){const c=compraC(ed.id);Object.assign(c,o);if(pc!=null)c.primeraCuota=pc;else delete c.primeraCuota;id=c.id}
       else{id=nid('q');const c=Object.assign({id},o);if(pc!=null)c.primeraCuota=pc;D.cuotas.compras.push(c);U.compTab='cuotas'}
@@ -1350,14 +1366,19 @@ Object.assign(ACT,{
     D.cuotas.movs.push(Object.assign({id:nid('b'),periodo:curPer(),compraId:d.id,tipo:'abono',monto:v,nota:''},a?{uno:true}:{}));commit()},
   abRetiro:d=>{const s=mesSinCuotas(d.p);const v=askNum(`Monto retirado de ${cuenta()} para pagar las compras sin cuotas de ${perLabel(d.p)}:`,s.pendiente);if(v==null||v<=0)return;
     D.cuotas.movs.push({id:nid('b'),periodo:d.p,compraId:null,uno:true,tipo:'retiro',monto:v,nota:''});commit()},
-  retCuota:d=>{const c=compraC(d.c),per=U.abPer2||curPer();D.cuotas.movs.push({id:nid('b'),periodo:per,compraId:c.id,tipo:'retiro',monto:valorCuotaPer(c,per),nota:''});commit()},
+  // el retiro de una cuota es lo provisionado para esa cuota (el abono repartido entre las cuotas)
+  retCuota:d=>{const c=compraC(d.c),per=U.abPer2||curPer(),pv=provCuota(c,per),v=valorCuotaPer(c,per);
+    D.cuotas.movs.push({id:nid('b'),periodo:per,compraId:c.id,tipo:'retiro',monto:pv,nota:pv<v?`cuota ${money(v)}, provisionado ${money(pv)}`:''});commit()},
   retTodas:()=>{const per=U.abPer2||curPer();const p=D.cuotas.compras.filter(c=>cuotaEnPer(c,per)&&!cuotaPagada(c,per));
-    if(!confirm(`¿Registrar retiro de ${p.length} cuotas por ${money(sum(p,c=>valorCuotaPer(c,per)))} en ${perLabel(per)}?`))return;
-    p.forEach(c=>D.cuotas.movs.push({id:nid('b'),periodo:per,compraId:c.id,tipo:'retiro',monto:valorCuotaPer(c,per),nota:''}));commit()},
+    const vals=p.map(c=>[c,provCuota(c,per),valorCuotaPer(c,per)]);
+    if(!confirm(`¿Registrar el retiro de ${p.length} cuotas por ${money(sum(vals,x=>x[1]))} (lo provisionado) en ${perLabel(per)}?`))return;
+    vals.forEach(([c,pv,v])=>D.cuotas.movs.push({id:nid('b'),periodo:per,compraId:c.id,tipo:'retiro',monto:pv,nota:pv<v?`cuota ${money(v)}, provisionado ${money(pv)}`:''}));commit()},
   movEdit:d=>{const m=D.cuotas.movs.find(x=>x.id===d.id);const v=askNum(`Nuevo monto del ${m.tipo}:`,m.monto);if(v==null||v<=0)return;m.monto=v;commit()},
   movFiltro:d=>{U.movFiltro=d.f;render()},
 });
-Object.assign(CH,{abPer2:t=>{U.abPer2=t.value||null;render()}});
+Object.assign(CH,{abPer2:t=>{U.abPer2=t.value||null;render()},
+  // al elegir la compra, propone como monto lo que le falta abonar
+  abSel:t=>{const o=t.selectedOptions[0],m=t.form&&t.form.elements.monto;if(o&&m&&o.dataset.falta&&!m.value)m.value=num(+o.dataset.falta)}});
 // en el formulario de compra, los campos de cuotas aparecen solo si hay más de 1 cuota
 document.addEventListener('input',e=>{const t=e.target;if(t.name==='cuotas'&&t.form&&t.form.dataset.form==='compra2'){const s=t.form.querySelector('.solo-cuotas');if(s)s.style.display=(+t.value>1)?'':'none';U.compCuotas=+t.value||1}});
 
