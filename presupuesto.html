@@ -170,6 +170,7 @@ table.gm input.cell{width:110px}
 .lockbox .msg{min-height:18px;color:var(--neg);font-size:13px}
 .lockbox .btn{justify-content:center}
 .lockpie{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;color:var(--muted);letter-spacing:.04em}
+.lockask{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
 @media (max-width:820px){
   .app{grid-template-columns:1fr}
   aside{position:sticky;top:0;height:auto;z-index:5;padding:10px 12px;border-right:0;border-bottom:1px solid var(--border)}
@@ -180,6 +181,82 @@ table.gm input.cell{width:110px}
   main{padding:16px}
   .two{grid-template-columns:1fr}
   .big{font-size:28px}
+}
+/* ================= Animación de bienvenida (Splash Screen) ================= */
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#splash.out {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+.sp-logo {
+  width: 88px;
+  height: 88px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+  animation: spPop 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.sp-house {
+  stroke: var(--accent);
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  animation: spDraw 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+}
+.sp-bar {
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transform: scaleY(0);
+}
+.sp-b1 { animation: spBar 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.45s forwards; }
+.sp-b2 { animation: spBar 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.58s forwards; }
+.sp-b3 { fill: var(--pos); animation: spBar 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.71s forwards; }
+.sp-coin {
+  fill: var(--pos);
+  opacity: 0;
+  transform: translateY(-10px);
+  animation: spCoin 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.85s forwards;
+}
+.sp-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: spFadeUp 0.5s ease 0.45s forwards;
+}
+.sp-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: -8px;
+  opacity: 0;
+  transform: translateY(6px);
+  animation: spFadeUp 0.5s ease 0.6s forwards;
+}
+@keyframes spPop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes spDraw { to { stroke-dashoffset: 0; } }
+@keyframes spBar { to { transform: scaleY(1); } }
+@keyframes spCoin { to { opacity: 1; transform: translateY(0); } }
+@keyframes spFadeUp { to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  #splash, .sp-logo, .sp-house, .sp-bar, .sp-coin, .sp-title, .sp-sub { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }
 }
 /* ================= Animación de bienvenida (Splash Screen) ================= */
 #splash {
@@ -276,6 +353,22 @@ table.gm input.cell{width:110px}
   <div class="sp-title">Presupuesto Familiar</div>
   <div class="sp-sub">Orden y ahorro en casa</div>
 </div>
+<div id="splash" aria-hidden="true">
+  <div class="sp-logo">
+    <svg width="52" height="52" viewBox="0 0 64 64" fill="none">
+      <!-- Contorno de hogar -->
+      <path class="sp-house" d="M10 30 L32 12 L54 30 V52 A4 4 0 0 1 50 56 H14 A4 4 0 0 1 10 52 Z" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Barras de crecimiento y ahorro -->
+      <rect class="sp-bar sp-b1" x="20" y="39" width="5.5" height="10" rx="2"/>
+      <rect class="sp-bar sp-b2" x="29.25" y="33" width="5.5" height="16" rx="2"/>
+      <rect class="sp-bar sp-b3" x="38.5" y="26" width="5.5" height="23" rx="2"/>
+      <!-- Moneda / meta cumplida -->
+      <circle class="sp-coin" cx="41.25" cy="19.5" r="3"/>
+    </svg>
+  </div>
+  <div class="sp-title">Presupuesto Familiar</div>
+  <div class="sp-sub">Orden y ahorro en casa</div>
+</div>
 <div class="app">
   <aside>
     <div class="brand">Presupuesto Familiar<small>Datos guardados en este equipo</small></div>
@@ -316,7 +409,8 @@ const KEY='presupuesto_familiar_v1', UKEY='presupuesto_familiar_ui';
 const SEED=JSON.parse(document.getElementById('seed').textContent);
 // Con PIN activo, los datos viven cifrados en SECKEY y KEY no existe. SEC.dek (clave) solo está en memoria mientras la app está desbloqueada.
 const SECKEY='presupuesto_familiar_seguro';
-const SEC={rec:null,dek:null,raw:null,msg:'',ok:''};
+const BKEY='presupuesto_bio_auto';
+const SEC={rec:null,dek:null,raw:null,msg:'',ok:'',preguntarBio:false};
 try{SEC.rec=JSON.parse(localStorage.getItem(SECKEY))}catch(e){}
 const bloqueada=()=>!!SEC.rec&&!SEC.dek;
 function esqueleto(){const y=String(new Date().getFullYear());return{version:1,anio:+y,tarjetas:[],presupuesto:{[y]:[]},vacaciones:{aportantes:[],abonos:[]},inversiones:[],abonosTC:[],cuotas:{compras:[],movs:[]},fondos:[]}}
@@ -446,7 +540,7 @@ function backupBanner(){
   return `<div class="banner"><span>${msg} Los datos viven en este navegador: si se borra el historial se pierden.</span><span class="rowgap">${gd?'<button class="btn sm" data-act="gdSubir">Respaldar en Drive</button>':''}<button class="btn sm" data-act="exportar">Descargar respaldo</button></span></div>`;
 }
 function render(){
-  if(bloqueada()){mostrarBloqueo();return}
+  if(bloqueada()){mostrarBloqueo(true);return}
   if(!VIEWS[U.view]||!visible(U.view))U.view='resumen';
   document.getElementById('nav').innerHTML=Object.entries(VIEWS).filter(([k,v])=>!v||visible(k)).map(([k,v])=>v?`<button data-act="go" data-v="${k}" class="${U.view===k?'on':''}">${esc(vt(k))}</button>`:'<div class="sep"></div>').join('');
   const v=VIEWS[U.view];
@@ -1375,7 +1469,7 @@ async function activarPin(pin){
   SEC.rec=rec;SEC.raw=raw;SEC.dek=dek;localStorage.removeItem(KEY);sesGuardar();
 }
 async function cambiarPin(pin){const salt=rnd(16);SEC.rec.salt=b64(salt);SEC.rec.iter=PIN_ITER;SEC.rec.pin=await cifrar(await kdfPin(pin,salt,PIN_ITER),SEC.raw);guardarRec()}
-function desactivarPin(){sesBorrar();localStorage.setItem(KEY,JSON.stringify(D));localStorage.removeItem(SECKEY);SEC.rec=null;SEC.dek=null;if(SEC.raw)SEC.raw.fill(0);SEC.raw=null}
+function desactivarPin(){sesBorrar();try{localStorage.removeItem(BKEY)}catch(e){}localStorage.setItem(KEY,JSON.stringify(D));localStorage.removeItem(SECKEY);SEC.rec=null;SEC.dek=null;if(SEC.raw)SEC.raw.fill(0);SEC.raw=null}
 /* Sesión: mientras la app está desbloqueada, la clave queda en sessionStorage (se borra al cerrar la app).
    Así refrescar la pantalla no pide PIN, salvo que haya estado fuera de la app más de 1 minuto. */
 const SES='presupuesto_familiar_sesion';
@@ -1396,13 +1490,29 @@ async function abrirConRaw(raw){
 }
 function bloquear(){if(!SEC.rec||!SEC.dek)return;sesBorrar();SEC.dek=null;if(SEC.raw)SEC.raw.fill(0);SEC.raw=null;D=esqueleto();U.abEdit=null;U.cuEdit=null;render()}
 const intentos=()=>readJSON(LKEY);
-function mostrarBloqueo(){
+const bioAutoActivo=()=>{try{return localStorage.getItem(BKEY)==='1'}catch(e){return false}};
+function mostrarBloqueo(autoBio){
   document.getElementById('nav').innerHTML='';document.getElementById('main').innerHTML='';
   const el=document.getElementById('lock'),it=intentos(),espera=(it.hasta||0)>Date.now();
+  const saludoNombre=(()=>{let n='';try{n=localStorage.getItem(NKEY)||''}catch(e){}return n?'Hola, '+esc(n):'Presupuesto Familiar'})();
+  if(SEC.preguntarBio){
+    el.innerHTML=`<div class="lockbox">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+      <div class="b" style="font-size:18px">${saludoNombre}</div>
+      <div class="lockask">
+        <div class="b">¿Ingresar siempre con ${BIO}?</div>
+        <div class="small muted">La próxima vez que abras la app se solicitará tu ${BIO} automáticamente sin pedir PIN primero.</div>
+        <button class="btn primary" data-act="bioSiempreSi">Sí, entrar siempre con ${BIO}</button>
+        <button class="btn" data-act="bioSiempreNo">No, solo esta vez</button>
+      </div></div>
+      <div class="lockpie">by Cortiz</div>`;
+    el.hidden=false;
+    return;
+  }
   if(espera){SEC.msg=`Demasiados intentos. Espera ${Math.ceil((it.hasta-Date.now())/1000)} segundos.`;setTimeout(()=>{if(bloqueada()){SEC.msg='';mostrarBloqueo()}},it.hasta-Date.now()+200)}
   el.innerHTML=`<div class="lockbox">
     <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
-    <div class="b" style="font-size:18px">${(()=>{let n='';try{n=localStorage.getItem(NKEY)||''}catch(e){}return n?'Hola, '+esc(n):'Presupuesto Familiar'})()}</div>
+    <div class="b" style="font-size:18px">${saludoNombre}</div>
     <div class="muted small">Ingresa tu PIN</div>
     <form data-form="desbloquear"><input type="password" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN" ${espera?'disabled':''}>
       <button class="btn primary" type="submit" style="width:100%;margin-top:10px" ${espera?'disabled':''}>Entrar</button></form>
@@ -1411,7 +1521,12 @@ function mostrarBloqueo(){
     <button class="lnk small" data-act="pinOlvido">Olvidé mi PIN</button></div>
     <div class="lockpie">by Cortiz</div>`;
   el.hidden=false;
-  setTimeout(()=>{const i=el.querySelector('input');if(i&&!i.disabled)i.focus()},60);
+  if(autoBio&&SEC.rec.bio&&bioDisponible()&&bioAutoActivo()&&!espera){
+    const spVis=document.getElementById('splash');
+    setTimeout(()=>{if(bloqueada()&&!SEC.preguntarBio)ACT.bioAbrir(true)},spVis?1750:280);
+  }else{
+    setTimeout(()=>{const i=el.querySelector('input');if(i&&!i.disabled)i.focus()},60);
+  }
 }
 function ocultarBloqueo(){const el=document.getElementById('lock');el.hidden=true;el.innerHTML=''}
 let ocultaDesde=0;
@@ -1456,7 +1571,7 @@ function vSeguridad(){
   return `<p class="small" style="margin-top:0"><span class="pill ok">PIN activo</span> Datos cifrados en este dispositivo. Se bloquea al salir de la app por más de 1 minuto.</p>
     <div class="rowgap"><button class="btn" data-act="bloquearYa">Bloquear ahora</button>
     ${bioDisponible()?(bio?`<button class="btn" data-act="bioQuitar">Quitar ${BIO}</button>`:`<button class="btn primary" data-act="bioActivar">Activar ${BIO}</button>`):''}</div>
-    ${bio?`<div class="note">${ES_IOS?'Face ID o Touch ID activo':'Huella activa'}: puedes entrar con ${BIO} o con el PIN.</div>`:''}${ok}
+    ${bio?`<div class="note">${ES_IOS?'Face ID o Touch ID activo':'Huella activa'}: puedes entrar con ${BIO} o con el PIN.</div><label class="rowgap small" style="margin-top:8px"><input type="checkbox" data-ch="bioAuto" ${bioAutoActivo()?'checked':''}> Solicitar ${BIO} automáticamente al abrir la app</label>`:''}${ok}
     <details style="margin-top:12px"><summary><span class="t">Cambiar PIN</span></summary><form data-form="pinCambiar" class="formrow inner">${pinInput('actual','PIN actual')}${pinInput('a','PIN nuevo')}${pinInput('b','Repetir')}<button class="btn" type="submit">Cambiar</button></form></details>
     <details><summary><span class="t">Desactivar PIN</span></summary><form data-form="pinDesactivar" class="formrow inner">${pinInput('actual','PIN actual')}<button class="btn danger" type="submit">Desactivar</button></form></details>`;
 }
@@ -1579,6 +1694,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.name==='cuotas'&&t.f
 Object.assign(FORM,{nombre:f=>{const n=f.elements.nombre.value.trim();if(!n)return;guardarNombre(n);commit()}});
 Object.assign(CH,{
   cfgNombre:t=>{guardarNombre(t.value);commit()},
+  bioAuto:t=>{try{if(t.checked)localStorage.setItem(BKEY,'1');else localStorage.removeItem(BKEY)}catch(e){}render()},
   driveAuto:t=>{D.cfg=D.cfg||{};if(t.checked)D.cfg.driveAuto=true;else delete D.cfg.driveAuto;commit()},
 });
 {const _addVac=ACT.addVac;Object.assign(ACT,{
@@ -1618,8 +1734,22 @@ Object.assign(ACT,{
   xlsx:()=>{try{const b=xlsxBlob(libroExcel());download(`presupuesto_${today()}.xlsx`,b,b.type)}catch(e){alert('No se pudo generar el Excel: '+e.message)}},
   bloquearYa:()=>bloquear(),
   bioActivar:()=>{SEC.ok='Sigue las indicaciones del celular…';render();bioActivar().then(()=>{SEC.ok=ES_IOS?'Face ID o Touch ID activado ✓':'Huella activada ✓';render()}).catch(e=>{SEC.ok='⚠ '+msgErr(e);render()})},
-  bioQuitar:()=>{if(!confirm(`¿Quitar la entrada con ${BIO}? Seguirás entrando con el PIN.`))return;SEC.rec.bio=null;guardarRec();SEC.ok=ES_IOS?'Face ID o Touch ID quitado de la app.':'Huella quitada de la app.';render()},
-  bioAbrir:()=>{SEC.msg='';bioAbrir().catch(e=>{SEC.msg=msgErr(e);mostrarBloqueo()})},
+  bioQuitar:()=>{if(!confirm(`¿Quitar la entrada con ${BIO}? Seguirás entrando con el PIN.`))return;SEC.rec.bio=null;try{localStorage.removeItem(BKEY)}catch(e){}guardarRec();SEC.ok=ES_IOS?'Face ID o Touch ID quitado de la app.':'Huella quitada de la app.';render()},
+  bioAbrir:(esAuto)=>{
+    if(esAuto!==true&&!bioAutoActivo()){
+      SEC.msg='';SEC.preguntarBio=true;mostrarBloqueo();return;
+    }
+    SEC.msg='';bioAbrir().catch(e=>{SEC.msg=msgErr(e);mostrarBloqueo()});
+  },
+  bioSiempreSi:()=>{
+    try{localStorage.setItem(BKEY,'1')}catch(e){}
+    SEC.preguntarBio=false;SEC.msg='';mostrarBloqueo();
+    bioAbrir().catch(e=>{SEC.msg=msgErr(e);mostrarBloqueo()});
+  },
+  bioSiempreNo:()=>{
+    SEC.preguntarBio=false;SEC.msg='';mostrarBloqueo();
+    bioAbrir().catch(e=>{SEC.msg=msgErr(e);mostrarBloqueo()});
+  },
   pinOlvido:()=>{
     if(!confirm('Sin el PIN no se pueden abrir los datos guardados en este dispositivo. Se borrarán de este dispositivo y podrás recuperarlos desde tu respaldo en Google Drive. ¿Continuar?'))return;
     if(!confirm('Confirma: se borrarán los datos de este dispositivo. Esta acción no se puede deshacer.'))return;
@@ -1649,6 +1779,25 @@ let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>
 try{if(!localStorage.getItem(KEY))save()}catch(e){saveError=true}
 if(migrar(D))save();
 {const s=SEC.rec&&sesValida();if(s)abrirConRaw(unb64(s.k)).catch(()=>{sesBorrar();render()});else render()}
+/* ================= Animación de bienvenida ================= */
+(() => {
+  const sp = document.getElementById('splash');
+  if (!sp) return;
+  // Si ya se mostró en esta pestaña/sesión, se quita al instante para no molestar al refrescar
+  if (sessionStorage.getItem('presupuesto_splash_visto')) {
+    sp.remove();
+    return;
+  }
+  sessionStorage.setItem('presupuesto_splash_visto', '1');
+  const cerrar = () => {
+    if (sp.classList.contains('out')) return;
+    sp.classList.add('out');
+    setTimeout(() => sp.remove(), 460);
+  };
+  sp.addEventListener('click', cerrar);
+  setTimeout(cerrar, 1650);
+})();
+
 /* ================= Animación de bienvenida ================= */
 (() => {
   const sp = document.getElementById('splash');
