@@ -11,6 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Presupuesto">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<script>/* tema elegido (claro/oscuro), antes de dibujar para que no parpadee */
+try{var _t=localStorage.getItem('presupuesto_tema');if(_t==='claro')document.documentElement.dataset.theme='light';else if(_t==='oscuro')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <style>
 :root{
   --bg:#f5f5f3; --surface:#ffffff; --surface-2:#f1f1ee; --border:#e4e3de; --border-2:#d3d2cc;
@@ -134,12 +136,30 @@ summary .m{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
 .note{font-size:12px;color:var(--muted);margin-top:10px}
 .empty{color:var(--muted);padding:14px 0}
 .rowgap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chart .bar.f{fill:var(--pos);opacity:.45}.chart .bar.g{fill:var(--series-1);opacity:.5}.chart .bar.f.sel,.chart .bar.g.sel{opacity:1}
+.leyenda{display:flex;gap:14px;color:var(--text-2)}.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px}.sw.f{background:var(--pos)}.sw.g{background:var(--series-1)}
 .formrow label.full{flex:1 1 100%;min-width:0}
 select.selcompra{width:100%;max-width:100%;text-overflow:ellipsis}
 table.gm td:first-child{width:100%}
 table.gm input.name{width:100%;min-width:110px}
 table.gm input.cell{width:110px}
-@media (max-width:560px){table.gm .opt{display:none}table.gm input.cell{width:96px}}
+@media (max-width:560px){table.gm .opt{display:none}table.gm input.cell{width:96px}
+  .kpis{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .kpi{padding:10px 12px;border-radius:10px;min-width:0}
+  .kpi .v{font-size:18px;overflow-wrap:anywhere}
+  .kpi .l,.kpi .s{font-size:11px;overflow-wrap:anywhere}
+  .card{padding:14px 12px;border-radius:10px;margin-bottom:12px}
+  main{padding:14px 12px 72px}
+  h1{font-size:20px}
+  .cbar{display:none}
+  table.cta td:first-child{white-space:normal}
+  table.cta input.name{width:100%;min-width:0}
+  .chart{height:210px}
+  th,td{padding:6px 6px}
+  summary{gap:10px}
+  summary .t{min-width:0}
+}
 /* iPhone/iPad: Safari hace zoom al tocar campos con letra menor a 16px */
 @supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px}}
 #lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 16px}
@@ -369,7 +389,7 @@ function vResumen(){
     ${kpi('Gasto de '+MESES[m]+' '+y,money(tot[m]),delta==null?'&nbsp;':`${delta>=0?'+':'−'}${money(Math.abs(delta))} vs mes anterior`)}
     ${kpi('Promedio mensual '+y,money(avg),con.length+' meses con datos')}
     ${kpi('Total año '+y,money(sum(tot)),'&nbsp;')}
-    ${visible('plan')&&D.plan&&D.plan.items.length?kpi('Proyectado · '+perLabel(perAdd(curPer(),1)),money(sum(planEnMes(perAdd(curPer(),1)),x=>x.v)),'según '+esc(vt('plan')),'plan'):''}
+    ${visible('plan')?(()=>{const r=presMes(curPer());return kpi('Saldo proyectado · '+perLabel(curPer()),saldoHtml(r.saldo),'a favor '+money(r.favor)+' · gastos '+money(r.gastos),'plan')})():''}
     ${visible('consorcio')?kpi('Saldo '+esc(vt('consorcio')),money(saldoConsorcio()),'calculado según registros','consorcio'):''}
     ${visible('inversiones')?kpi(esc(vt('inversiones'))+' (aportado)',money(sum(D.inversiones,invAportado)),esc(D.inversiones.map(p=>p.nombre).join(' + ')),'inversiones'):''}
   </div>
@@ -475,46 +495,84 @@ function gmMes(){if(U.gmMes==null){const cm=String(new Date().getFullYear())===U
 const curCat=()=>yearCats(U.anio).find(c=>c.id===U.cat);
 const findItem=id=>{for(const c of yearCats(U.anio)){const i=c.items.find(x=>x.id===id);if(i)return i}};
 
-/* ---------- Presupuesto (proyección de gastos futuros) ---------- */
-// D.plan.items: {id,nombre,cat,inicio:'AAAA-MM',cuotas,monto(total)}. Con 1 cuota es una compra única.
-const PLAN=()=>D.plan||(D.plan={items:[],incluirCuotas:true});
+/* ---------- Presupuesto: a favor (renta, ingresos, provisión) vs gastos del mes ---------- */
+// D.plan: {items:[gastos planificados {nombre,cat,inicio,cuotas,monto}], renta:{monto,desde}, ingresos:[{id,nombre,periodo,monto}], incl:{qué se suma}}
+const PLAN=()=>{const p=D.plan||(D.plan={items:[]});p.items=p.items||[];p.ingresos=p.ingresos||[];
+  if(!p.incl)p.incl={renta:true,ingresos:true,provision:true,gasto:true,sinCuotas:true,cuotas:p.incluirCuotas!==false,plan:true};return p};
 const planCuota=p=>Math.round(p.monto/p.cuotas);
 const planValor=(p,k)=>k<p.cuotas-1?planCuota(p):p.monto-planCuota(p)*(p.cuotas-1); // la última cuota absorbe el redondeo
 const planFin=p=>perAdd(p.inicio,p.cuotas-1);
-function planEnMes(per){
-  const out=[];
-  PLAN().items.forEach(p=>{const k=cuotaN(p,per);if(k>=1&&k<=p.cuotas)out.push({id:p.id,n:p.nombre,cat:p.cat||'',v:planValor(p,k-1),k,c:p.cuotas,tipo:'plan'})});
-  if(PLAN().incluirCuotas!==false)D.cuotas.compras.forEach(c=>{if(cuotaEnPer(c,per)&&!cuotaPagada(c,per))out.push({n:c.item,cat:'Compras en cuotas',v:valorCuotaPer(c,per),k:cuotaN(c,per),c:c.cuotas,tipo:'cuota'})});
-  return out;
-}
 const planMeses=()=>Array.from({length:12},(_,i)=>perAdd(curPer(),i));
+const gastoRegistrado=per=>{const[y,m]=per.split('-');return D.presupuesto[y]?monthTotal(y,+m-1):0};
+function presMes(per){
+  const P=PLAN(),I=P.incl,F=[],G=[];
+  // a favor
+  if(I.renta!==false&&P.renta&&P.renta.monto&&(!P.renta.desde||per>=P.renta.desde))F.push({n:'Renta mensual',v:P.renta.monto,t:'renta'});
+  if(I.ingresos!==false)P.ingresos.filter(x=>x.periodo===per).forEach(x=>F.push({id:x.id,n:x.nombre,v:x.monto,t:'ingreso'}));
+  if(I.provision!==false){
+    const s=mesSinCuotas(per);if(s.abonado)F.push({n:'Provisionado · compras sin cuotas',v:s.abonado,t:'prov'});
+    const pc=sum(D.cuotas.compras.filter(c=>cuotaEnPer(c,per)),c=>{const r=D.cuotas.movs.find(m=>m.compraId===c.id&&m.tipo==='retiro'&&m.periodo===per);return r?r.monto:provCuota(c,per)});
+    if(pc)F.push({n:'Provisionado · cuotas del mes',v:pc,t:'prov'});
+  }
+  // gastos
+  if(I.gasto!==false){const g=gastoRegistrado(per);if(g)G.push({n:'Gasto registrado en '+vt('presupuesto'),v:g,t:'gasto'})}
+  if(I.sinCuotas!==false){const cs=D.abonosTC.filter(a=>a.periodo===per);
+    [...new Set(cs.map(a=>a.tarjeta||'Sin tarjeta'))].forEach(t=>{const l=cs.filter(a=>(a.tarjeta||'Sin tarjeta')===t);G.push({n:'Compras sin cuotas · '+t,v:sum(l,a=>a.monto),t:'sin',sub:l.length+(l.length===1?' compra':' compras')})})}
+  if(I.cuotas!==false)D.cuotas.compras.forEach(c=>{if(cuotaEnPer(c,per)){const k=cuotaN(c,per);G.push({n:c.item,v:valorCuotaK(c,k),t:'cuota',sub:`cuota ${k} de ${c.cuotas}`+(cuotaPagada(c,per)?' · retirada':'')})}});
+  if(I.plan!==false)P.items.forEach(p=>{const k=cuotaN(p,per);if(k>=1&&k<=p.cuotas)G.push({id:p.id,n:p.nombre,v:planValor(p,k-1),t:'plan',sub:(p.cuotas>1?`cuota ${k} de ${p.cuotas}`:'compra única')+(p.cat?' · '+p.cat:'')})});
+  const f=sum(F,x=>x.v),g=sum(G,x=>x.v);return{F,G,favor:f,gastos:g,saldo:f-g};
+}
+const saldoHtml=v=>`<span class="${v<0?'neg':'pos'}">${v<0?'−':''}${money(Math.abs(v))}</span>`;
 function vPlan(){
-  const P=PLAN(),meses=planMeses(),tot=meses.map(p=>sum(planEnMes(p),x=>x.v));
-  const sel=meses.includes(U.planPer)?U.planPer:meses[0],det=planEnMes(sel);
+  const P=PLAN(),I=P.incl,meses=planMeses(),R=meses.map(presMes);
+  const sel=meses.includes(U.planPer)?U.planPer:meses[0],r=R[meses.indexOf(sel)];
   const e=U.planEdit?P.items.find(x=>x.id===U.planEdit):null;
   const cats=yearCats(U.anio).map(c=>c.nombre);
   const resto=p=>{let s=0;for(let k=1;k<=p.cuotas;k++)if(perAdd(p.inicio,k-1)>=curPer())s+=planValor(p,k-1);return s};
   const items=[...P.items].sort((a,b)=>a.inicio.localeCompare(b.inicio));
+  const ings=[...P.ingresos].sort((a,b)=>a.periodo.localeCompare(b.periodo)).filter(x=>x.periodo>=perAdd(curPer(),-1));
+  const tipo={renta:'renta',ingreso:'ingreso extra',prov:'ya guardado en '+cuenta(),gasto:'registrado',sin:'',cuota:'',plan:'planificado'};
+  const fila=(x,cls)=>`<tr><td class="l">${esc(x.n)}<div class="small muted">${esc([x.sub,tipo[x.t]].filter(Boolean).join(' · '))}</div></td><td class="b ${cls}">${money(x.v)}</td></tr>`;
   return `<div class="kpis">
-    ${kpi('Este mes · '+perLabel(meses[0]),money(tot[0]),det.length&&sel===meses[0]?det.length+' gastos':'&nbsp;')}
-    ${kpi('Próximo mes · '+perLabel(meses[1]),money(tot[1]),'&nbsp;')}
-    ${kpi('Próximos 3 meses',money(sum(tot.slice(0,3))),'&nbsp;')}
-    ${kpi('Próximos 12 meses',money(sum(tot)),'promedio '+money(sum(tot)/12)+' al mes')}
+    ${kpi('A favor · '+perLabel(sel),money(r.favor),'renta, ingresos y provisión')}
+    ${kpi('Gastos · '+perLabel(sel),money(r.gastos),'registrados y proyectados')}
+    ${kpi('Saldo · '+perLabel(sel),saldoHtml(r.saldo),r.saldo<0?'faltaría plata':'te quedaría')}
+    ${kpi('Saldo 12 meses',saldoHtml(sum(R,x=>x.saldo)),'gastos '+money(sum(R,x=>x.gastos)))}
   </div>
-  <div class="card"><div class="card-h"><h2>Gasto proyectado por mes</h2><span class="muted small">Toca una barra para ver el detalle</span></div><div id="planChart" class="chart"></div></div>
+  <div class="card"><div class="card-h"><h2>A favor y gastos por mes</h2><span class="leyenda small"><span><i class="sw f"></i>A favor</span><span><i class="sw g"></i>Gastos</span></span></div><div id="planChart" class="chart"></div></div>
   <div class="two">
-    <div class="card"><div class="card-h"><h2>Detalle de ${perLabel(sel)}</h2>
+    <div class="card"><div class="card-h"><h2>${perLabel(sel)}</h2>
       <select data-ch="planPer" aria-label="Mes">${meses.map(p=>`<option value="${p}" ${p===sel?'selected':''}>${perLabel(p)}</option>`).join('')}</select></div>
-      <table><tbody>${det.map(x=>`<tr><td class="l">${esc(x.n)}<div class="small muted">${x.c>1?`cuota ${x.k} de ${x.c}`:'compra única'}${x.cat?' · '+esc(x.cat):''}</div></td>
-        <td class="l">${x.tipo==='cuota'?'<span class="pill">registrada</span>':'<span class="pill ok">planificada</span>'}</td><td class="b">${money(x.v)}</td></tr>`).join('')||'<tr><td class="l empty">No hay gastos proyectados para este mes.</td></tr>'}</tbody>
-      ${det.length?`<tfoot><tr><td class="l">Total</td><td></td><td>${money(sum(det,x=>x.v))}</td></tr></tfoot>`:''}</table>
+      <div class="small muted" style="margin-bottom:4px">A favor</div>
+      <table><tbody>${r.F.map(x=>fila(x,'pos')).join('')||'<tr><td class="l empty">Sin ingresos. Agrega tu renta mensual más abajo.</td></tr>'}</tbody></table>
+      <div class="small muted" style="margin:14px 0 4px">Gastos</div>
+      <table><tbody>${r.G.map(x=>fila(x,'')).join('')||'<tr><td class="l empty">Sin gastos para este mes.</td></tr>'}</tbody>
+      <tfoot><tr><td class="l">Saldo del mes</td><td>${saldoHtml(r.saldo)}</td></tr></tfoot></table>
     </div>
     <div class="card"><div class="card-h"><h2>Próximos 12 meses</h2></div>
-      <table><thead><tr><th class="l">Mes</th><th>Planificado</th>${P.incluirCuotas!==false?'<th>Cuotas reg.</th>':''}<th>Total</th></tr></thead><tbody>
-      ${meses.map((p,i)=>{const l=planEnMes(p),pl=sum(l.filter(x=>x.tipo==='plan'),x=>x.v),cu=sum(l.filter(x=>x.tipo==='cuota'),x=>x.v);
-        return `<tr class="${p===sel?'hl':''}"><td class="l"><button class="lnk" data-act="planSel" data-p="${p}">${perLabel(p)}</button></td><td>${dash(pl)}</td>${P.incluirCuotas!==false?`<td>${dash(cu)}</td>`:''}<td class="b">${dash(tot[i])}</td></tr>`}).join('')}
-      </tbody><tfoot><tr><td class="l">Total</td><td></td>${P.incluirCuotas!==false?'<td></td>':''}<td>${money(sum(tot))}</td></tr></tfoot></table>
-      <label class="rowgap small" style="margin-top:10px"><input type="checkbox" data-ch="planInc" ${P.incluirCuotas!==false?'checked':''}> Incluir las cuotas pendientes de las compras en cuotas</label>
+      <table><thead><tr><th class="l">Mes</th><th>A favor</th><th>Gastos</th><th>Saldo</th></tr></thead><tbody>
+      ${meses.map((p,i)=>`<tr class="${p===sel?'hl':''}"><td class="l"><button class="lnk" data-act="planSel" data-p="${p}">${perShort(p)}</button></td><td>${dash(R[i].favor)}</td><td>${dash(R[i].gastos)}</td><td class="b">${saldoHtml(R[i].saldo)}</td></tr>`).join('')}
+      </tbody><tfoot><tr><td class="l">Total</td><td>${money(sum(R,x=>x.favor))}</td><td>${money(sum(R,x=>x.gastos))}</td><td>${saldoHtml(sum(R,x=>x.saldo))}</td></tr></tfoot></table>
+    </div>
+  </div>
+  <div class="two">
+    <div class="card"><div class="card-h"><h2>Ingresos</h2></div>
+      <form data-form="renta" class="formrow">
+        <label>Renta mensual líquida<input type="text" inputmode="numeric" class="num" name="monto" value="${P.renta&&P.renta.monto?num(P.renta.monto):''}" placeholder="0" style="width:140px"></label>
+        <label>Desde<input type="month" name="desde" value="${(P.renta&&P.renta.desde)||curPer()}"></label>
+        <button class="btn" type="submit">Guardar</button></form>
+      <div class="small muted" style="margin:16px 0 6px">Ingresos extra (bonos, aguinaldo, ventas…)</div>
+      <form data-form="ingreso" class="formrow">
+        <label style="flex:1;min-width:130px">Concepto<input type="text" name="nombre" required></label>
+        <label>Mes<input type="month" name="periodo" value="${sel}" required></label>
+        <label>Monto<input type="text" inputmode="numeric" class="num" name="monto" style="width:110px" required></label>
+        <button class="btn" type="submit">Agregar</button></form>
+      ${ings.length?`<table style="margin-top:8px"><tbody>${ings.map(x=>`<tr><td class="l">${esc(x.nombre)}<div class="small muted">${perLabel(x.periodo)}</div></td><td class="pos b">${money(x.monto)}</td><td><button class="x" data-act="ingDel" data-id="${x.id}" title="Eliminar">✕</button></td></tr>`).join('')}</tbody></table>`:''}
+    </div>
+    <div class="card"><div class="card-h"><h2>Qué se suma</h2></div>
+      ${[['renta','Renta mensual'],['ingresos','Ingresos extra'],['provision','Lo ya guardado en '+cuenta()+' para las cuentas del mes'],['gasto','Gasto registrado en '+vt('presupuesto')],['sinCuotas','Compras sin cuotas del mes'],['cuotas','Cuotas del mes'],['plan','Gastos planificados']]
+        .map(([k,l])=>`<label class="rowgap small" style="padding:5px 0"><input type="checkbox" data-ch="planIncl" data-k="${k}" ${I[k]!==false?'checked':''}> ${esc(l)}</label>`).join('')}
+      <div class="note">Si en ${esc(vt('presupuesto'))} anotas el pago de la tarjeta y además registras esas compras en ${esc(vt('compras'))}, se contarían dos veces: desmarca lo que no corresponda.</div>
     </div>
   </div>
   <div class="card"><div class="card-h"><h2>${e?'Editar gasto planificado':'Planificar un gasto'}</h2></div>
@@ -528,35 +586,34 @@ function vPlan(){
       ${e?'<button class="btn" type="button" data-act="planCancel">Cancelar</button>':''}
     </form>
     <datalist id="planCats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
-    <div class="note">Con <b>1 cuota</b> es una compra única en ese mes. Con más cuotas, el monto total se reparte en cuotas mensuales iguales desde el mes indicado. Esto es solo una proyección: no cambia tu gasto registrado ni el saldo de la cuenta.</div>
+    <div class="note">Con <b>1 cuota</b> es una compra única en ese mes. Con más cuotas, el monto total se reparte en cuotas mensuales iguales. Es solo una proyección: no cambia tus registros ni el saldo de la cuenta.</div>
   </div>
   <div class="card"><div class="card-h"><h2>Gastos planificados</h2></div>
     <div class="scroll"><table><thead><tr><th class="l">Concepto</th><th class="l">Período</th><th>Cuotas</th><th>Valor cuota</th><th>Total</th><th>Por venir</th><th></th></tr></thead><tbody>
-    ${items.map(p=>{const r=resto(p);return `<tr class="${r?'':'ret'}"><td class="l b">${esc(p.nombre)}${p.cat?`<div class="small muted">${esc(p.cat)}</div>`:''}</td>
-      <td class="l">${p.cuotas>1?perShort(p.inicio)+' → '+perShort(planFin(p)):perShort(p.inicio)}</td><td>${p.cuotas>1?p.cuotas:'única'}</td><td>${money(planCuota(p))}</td><td>${money(p.monto)}</td><td class="${r?'b':'muted'}">${r?money(r):'terminado'}</td>
-      <td><button class="x" data-act="planEdit" data-id="${p.id}" title="Editar">✎</button><button class="x" data-act="planDel" data-id="${p.id}" title="Eliminar">✕</button></td></tr>`}).join('')||'<tr><td colspan="7" class="l empty">Aún no has planificado gastos. Agrega uno arriba.</td></tr>'}
+    ${items.map(p=>{const rr=resto(p);return `<tr class="${rr?'':'ret'}"><td class="l b">${esc(p.nombre)}${p.cat?`<div class="small muted">${esc(p.cat)}</div>`:''}</td>
+      <td class="l">${p.cuotas>1?perShort(p.inicio)+' → '+perShort(planFin(p)):perShort(p.inicio)}</td><td>${p.cuotas>1?p.cuotas:'única'}</td><td>${money(planCuota(p))}</td><td>${money(p.monto)}</td><td class="${rr?'b':'muted'}">${rr?money(rr):'terminado'}</td>
+      <td><button class="x" data-act="planEdit" data-id="${p.id}" title="Editar">✎</button><button class="x" data-act="planDel" data-id="${p.id}" title="Eliminar">✕</button></td></tr>`}).join('')||'<tr><td colspan="7" class="l empty">Aún no has planificado gastos.</td></tr>'}
     </tbody></table></div>
   </div>`;
 }
 function drawPlanChart(){
   const el=document.getElementById('planChart');if(!el)return;
-  const meses=planMeses(),vals=meses.map(p=>sum(planEnMes(p),x=>x.v)),selP=meses.includes(U.planPer)?U.planPer:meses[0];
-  const W=Math.max(el.clientWidth,200),H=240,ml=58,mr=6,mt=24,mb=26,pw=W-ml-mr,ph=H-mt-mb;
-  const max=Math.max(...vals,1),step=niceStep(max/4),top=Math.ceil(max/step)*step,sy=v=>mt+ph-(Math.max(v,0)/top)*ph;
+  const meses=planMeses(),R=meses.map(presMes),selP=meses.includes(U.planPer)?U.planPer:meses[0];
+  const W=Math.max(el.clientWidth,200),H=240,ml=52,mr=4,mt=24,mb=26,pw=W-ml-mr,ph=H-mt-mb;
+  const max=Math.max(...R.map(x=>Math.max(x.favor,x.gastos)),1),step=niceStep(max/4),top=Math.ceil(max/step)*step,sy=v=>mt+ph-(Math.max(v,0)/top)*ph;
   let g='';
-  for(let t=0;t<=top+.5;t+=step){const yy=sy(t);g+=`<line x1="${ml}" x2="${W-mr}" y1="${yy}" y2="${yy}" class="gl"/><text x="${ml-8}" y="${yy+4}" class="ax" text-anchor="end">${compact(t)}</text>`}
-  const band=pw/12,bw=Math.min(band*.6,42);
-  vals.forEach((v,i)=>{const x=ml+band*i+(band-bw)/2,y1=sy(v),h=sy(0)-y1,sel=meses[i]===selP,mm=+meses[i].slice(5)-1;
-    if(h>0.5)g+=`<path d="${barPath(x,y1,bw,h,4)}" class="bar${sel?' sel':''}"/>`;
-    g+=`<text x="${x+bw/2}" y="${H-7}" class="ax${sel?' axsel':''}" text-anchor="middle">${MC[mm]}</text>`;
-    if(sel&&v)g+=`<text x="${x+bw/2}" y="${y1-7}" class="vl" text-anchor="middle">${compact(v)}</text>`});
-  vals.forEach((v,i)=>{g+=`<rect class="hit" data-i="${i}" x="${ml+band*i}" y="${mt}" width="${band}" height="${ph}" fill="transparent"/>`});
-  el.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="Gasto proyectado de los próximos 12 meses">${g}</svg><div class="tip" hidden></div>`;
+  for(let t=0;t<=top+.5;t+=step){const yy=sy(t);g+=`<line x1="${ml}" x2="${W-mr}" y1="${yy}" y2="${yy}" class="gl"/><text x="${ml-6}" y="${yy+4}" class="ax" text-anchor="end">${compact(t)}</text>`}
+  const band=pw/12,bw=Math.min(band*.36,18);
+  R.forEach((r,i)=>{const cx=ml+band*i+band/2,sel=meses[i]===selP,mm=+meses[i].slice(5)-1;
+    [[r.favor,'f',cx-bw-1],[r.gastos,'g',cx+1]].forEach(([v,c,x])=>{const y1=sy(v),h=sy(0)-y1;if(h>0.5)g+=`<path d="${barPath(x,y1,bw,h,3)}" class="bar ${c}${sel?' sel':''}"/>`});
+    g+=`<text x="${cx}" y="${H-7}" class="ax${sel?' axsel':''}" text-anchor="middle">${MC[mm]}</text>`});
+  R.forEach((r,i)=>{g+=`<rect class="hit" data-i="${i}" x="${ml+band*i}" y="${mt}" width="${band}" height="${ph}" fill="transparent"/>`});
+  el.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="A favor y gastos de los próximos 12 meses">${g}</svg><div class="tip" hidden></div>`;
   const tip=el.querySelector('.tip');
-  el.querySelectorAll('.hit').forEach(r=>{const i=+r.dataset.i;
-    r.addEventListener('mousemove',()=>{tip.hidden=false;tip.innerHTML=`${perLabel(meses[i])}<br><b>${money(vals[i])}</b>`;tip.style.left=(ml+band*i+band/2)+'px';tip.style.top=(Math.min(sy(vals[i]),mt+ph)-12)+'px'});
-    r.addEventListener('mouseleave',()=>{tip.hidden=true});
-    r.addEventListener('click',()=>{U.planPer=meses[i];render()})});
+  el.querySelectorAll('.hit').forEach(rc=>{const i=+rc.dataset.i;
+    rc.addEventListener('mousemove',()=>{tip.hidden=false;tip.innerHTML=`${perLabel(meses[i])}<br>A favor <b>${money(R[i].favor)}</b><br>Gastos <b>${money(R[i].gastos)}</b>`;tip.style.left=(ml+band*i+band/2)+'px';tip.style.top=(Math.min(sy(Math.max(R[i].favor,R[i].gastos)),mt+ph)-12)+'px'});
+    rc.addEventListener('mouseleave',()=>{tip.hidden=true});
+    rc.addEventListener('click',()=>{U.planPer=meses[i];render()})});
 }
 
 /* ---------- Compras (sin cuotas / en cuotas) ---------- */
@@ -743,11 +800,11 @@ function vConsorcio(){
     </div>
   </div>
   <div class="card"><div class="card-h"><h2>¿Qué hay en la cuenta?</h2></div>
-    <table><thead><tr><th class="l">Concepto</th><th class="l" style="width:35%"></th><th>Monto</th><th></th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td class="l"><button class="lnk" data-act="go" data-v="${r.go}">${r.n}</button><div class="small muted">${r.d}</div></td><td class="l">${bar(r.v)}</td><td class="b">${money(r.v)}</td><td></td></tr>`).join('')}
-    ${D.fondos.map(f=>`<tr><td class="l"><input class="name" type="text" value="${esc(f.nombre)}" data-ch="fondoNombre" data-f="${f.id}" data-fk="fn:${f.id}"><div class="small muted" style="padding-left:6px">fondo guardado</div></td><td class="l">${bar(f.monto||0)}</td>
-      <td><input class="cell b" type="text" inputmode="numeric" value="${num(f.monto)}" data-ch="fondoMonto" data-f="${f.id}" data-fk="fm:${f.id}" style="width:120px"></td><td><button class="x" data-act="delFondo" data-f="${f.id}">✕</button></td></tr>`).join('')}
-    </tbody><tfoot><tr><td class="l">Total</td><td></td><td>${money(calc)}</td><td></td></tr></tfoot></table>
+    <table class="cta"><thead><tr><th class="l">Concepto</th><th class="l cbar" style="width:35%"></th><th>Monto</th><th></th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td class="l"><button class="lnk" data-act="go" data-v="${r.go}" style="white-space:normal">${r.n}</button><div class="small muted">${r.d}</div></td><td class="l cbar">${bar(r.v)}</td><td class="b">${money(r.v)}</td><td></td></tr>`).join('')}
+    ${D.fondos.map(f=>`<tr><td class="l"><input class="name" type="text" value="${esc(f.nombre)}" data-ch="fondoNombre" data-f="${f.id}" data-fk="fn:${f.id}"><div class="small muted" style="padding-left:6px">fondo guardado</div></td><td class="l cbar">${bar(f.monto||0)}</td>
+      <td><input class="cell b" type="text" inputmode="numeric" value="${num(f.monto)}" data-ch="fondoMonto" data-f="${f.id}" data-fk="fm:${f.id}" style="width:110px"></td><td><button class="x" data-act="delFondo" data-f="${f.id}">✕</button></td></tr>`).join('')}
+    </tbody><tfoot><tr><td class="l">Total</td><td class="cbar"></td><td>${money(calc)}</td><td></td></tr></tfoot></table>
     <div class="rowgap" style="margin-top:12px"><button class="btn" data-act="addFondo">+ Agregar fondo</button><span class="small muted">Dineros extra que guardas mientras no los usas (finiquito, préstamo, arreglos casa…). Si usas parte, baja el monto.</span></div>
   </div>`;
 }
@@ -808,12 +865,28 @@ function vAjustes(){
   </div></div>`;
 }
 
+/* ---------- Tema claro / oscuro (preferencia del dispositivo, no va en los datos) ---------- */
+const TKEY='presupuesto_tema';
+function temaActual(){try{return localStorage.getItem(TKEY)||'auto'}catch(e){return 'auto'}}
+function aplicarTema(t){
+  try{if(t==='auto')localStorage.removeItem(TKEY);else localStorage.setItem(TKEY,t)}catch(e){}
+  const r=document.documentElement;if(t==='claro')r.dataset.theme='light';else if(t==='oscuro')r.dataset.theme='dark';else delete r.dataset.theme;
+  const osc=t==='oscuro'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=osc?'#1a1a19':'#2a78d6';
+}
+aplicarTema(temaActual());
+
 /* ---------- Configuración ---------- */
 function vConfig(){
   const secs=Object.keys(VIEWS).filter(k=>VIEWS[k]&&k!=='config');
   const usos=t=>D.abonosTC.filter(a=>a.tarjeta===t).length+D.cuotas.compras.filter(c=>c.tarjeta===t).length;
   const cats=yearCats(U.anio), ap=D.vacaciones.aportantes;
+  const tm=temaActual();
   return `<div class="two">
+  <div class="card"><div class="card-h"><h2>Apariencia</h2></div>
+    <div class="chips" style="margin:0">${[['auto','Automático'],['claro','Claro'],['oscuro','Oscuro']].map(([k,l])=>`<button class="chip ${tm===k?'on':''}" data-act="tema" data-t="${k}">${l}</button>`).join('')}</div>
+    <div class="note">Automático usa el modo claro u oscuro de tu celular.</div>
+  </div>
   <div class="card"><div class="card-h"><h2>Seguridad</h2></div>${vSeguridad()}</div>
   <div class="card"><div class="card-h"><h2>Secciones</h2></div>
     <p class="small" style="margin-top:0">Cambia el nombre con que aparece cada sección, u ocúltala si no la usas. Los datos de una sección oculta se conservan.</p>
@@ -1114,13 +1187,13 @@ function libroExcel(){
     rows.push([B('TOTAL'),'',...MESES.map((_,m)=>BN(monthTotal(y,m))),BN(sum(MESES.map((_,m)=>monthTotal(y,m))))]);
     S.push({name:vt('presupuesto')+' '+y,rows,widths:[18,26,...MC.map(()=>11),13]});
   });
-  if(D.plan&&D.plan.items.length){
-    const ms=planMeses();
-    S.push({name:vt('plan'),widths:[28,18,16,10,13,13,4,16,13],rows:[H(['Concepto','Categoría','Primera cuota','Cuotas','Valor cuota','Total','','Mes','Proyectado']),
-      ...Array.from({length:Math.max(D.plan.items.length,ms.length+1)},(_,i)=>{const p=D.plan.items[i];
-        const izq=p?[p.nombre,p.cat||'',perLabel(p.inicio),p.cuotas,planCuota(p),p.monto]:['','','','','',''];
-        const der=i<ms.length?[perLabel(ms[i]),sum(planEnMes(ms[i]),x=>x.v)]:i===ms.length?[B('Total 12 meses'),BN(sum(ms,m=>sum(planEnMes(m),x=>x.v)))]:['',''];
-        return [...izq,'',...der]})]});
+  {
+    const ms=planMeses(),R=ms.map(presMes),P=PLAN();
+    const rows=[H(['Mes','A favor','Gastos','Saldo']),...ms.map((p,i)=>[perLabel(p),R[i].favor,R[i].gastos,R[i].saldo]),
+      [B('Total 12 meses'),BN(sum(R,x=>x.favor)),BN(sum(R,x=>x.gastos)),BN(sum(R,x=>x.saldo))]];
+    rows.push([],[B('Detalle de '+perLabel(ms[0])),'','',''],...R[0].F.map(x=>[x.n,x.v,'','']),...R[0].G.map(x=>[x.n+(x.sub?' ('+x.sub+')':''),'',x.v,'']));
+    if(P.items.length)rows.push([],H(['Gasto planificado','Primera cuota','Cuotas','Total']),...P.items.map(p=>[p.nombre,perLabel(p.inicio),p.cuotas,p.monto]));
+    S.push({name:vt('plan'),widths:[40,15,15,15],rows});
   }
   if(D.abonosTC.length||D.cuotas.compras.length){
     const comp=[...D.abonosTC.map(a=>({p:a.periodo,t:'Sin cuotas',tar:a.tarjeta,d:a.motivo,m:a.monto,n:1,vc:a.monto,ab:abonadoDe(a.id),deuda:null})),
@@ -1300,6 +1373,10 @@ Object.assign(FORM,{
 
 /* ================= Gasto mensual por mes y Presupuesto (proyección) ================= */
 Object.assign(FORM,{
+  renta:f=>{const d=Object.fromEntries(new FormData(f)),v=parseNum(d.monto);if(Number.isNaN(v)||(v!=null&&v<0)){alert('Monto no válido');return}
+    const P=PLAN();if(v)P.renta={monto:v,desde:d.desde||curPer()};else delete P.renta;commit()},
+  ingreso:f=>{const d=Object.fromEntries(new FormData(f)),v=parseNum(d.monto);if(!v||Number.isNaN(v)||v<0){alert('Monto no válido');return}
+    PLAN().ingresos.push({id:nid('in'),nombre:d.nombre.trim(),periodo:d.periodo,monto:v});commit()},
   plan:f=>{const d=Object.fromEntries(new FormData(f));const mto=parseNum(d.monto),n=Math.max(1,Math.min(72,parseInt(d.cuotas,10)||1));
     if(!mto||Number.isNaN(mto)||mto<0){alert('Monto no válido');return}
     if(!/^\d{4}-\d{2}$/.test(d.inicio)){alert('Elige el mes');return}
@@ -1310,6 +1387,8 @@ Object.assign(FORM,{
 Object.assign(ACT,{
   gmMes:d=>{const m=gmMes()+ +d.d;if(m<0||m>11)return;U.gmMes=m;render()},
   planSel:d=>{U.planPer=d.p;render()},
+  tema:d=>{aplicarTema(d.t);render()},
+  ingDel:d=>{const a=PLAN().ingresos,x=a.find(i=>i.id===d.id);if(!confirm(`¿Eliminar el ingreso "${x.nombre}" (${money(x.monto)})?`))return;a.splice(a.indexOf(x),1);commit()},
   planEdit:d=>{U.planEdit=d.id;render();document.querySelector('form[data-form="plan"]').scrollIntoView({behavior:'smooth',block:'center'})},
   planCancel:()=>{U.planEdit=null;render()},
   planDel:d=>{const a=PLAN().items,p=a.find(x=>x.id===d.id);if(!confirm(`¿Eliminar "${p.nombre}" del presupuesto?`))return;a.splice(a.indexOf(p),1);if(U.planEdit===d.id)U.planEdit=null;commit()},
@@ -1319,6 +1398,8 @@ Object.assign(CH,{
   gmTodo:t=>{U.gmTodo=t.checked;render()},
   planPer:t=>{U.planPer=t.value;render()},
   planInc:t=>{PLAN().incluirCuotas=t.checked;commit()},
+  planIncl:t=>{PLAN().incl[t.dataset.k]=t.checked;commit()},
+  tema:t=>{aplicarTema(t.value);render()},
 });
 
 /* ================= Compras y Abonos (conectados) ================= */
