@@ -19,7 +19,7 @@ try{var _t=localStorage.getItem('presupuesto_tema');if(_t==='claro')document.doc
   --text:#1a1a19; --text-2:#52514e; --muted:#8a8983;
   --accent:#2a78d6; --accent-ink:#ffffff; --accent-soft:#e9f1fb;
   --pos:#12773a; --neg:#c03a39; --warn-bg:#fdf3dc; --warn:#7a5000;
-  --series-1:#2a78d6; --grid:#ecebe7;
+  --series-1:#2a78d6; --grid:#ecebe7; --pos-soft:#e3f3e8;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
@@ -28,7 +28,7 @@ try{var _t=localStorage.getItem('presupuesto_tema');if(_t==='claro')document.doc
     --text:#f0efec; --text-2:#c3c2b7; --muted:#8f8e86;
     --accent:#3987e5; --accent-ink:#ffffff; --accent-soft:#1b2838;
     --pos:#55c483; --neg:#ef7a7a; --warn-bg:#352b12; --warn:#f0c766;
-    --series-1:#3987e5; --grid:#2a2a27;
+    --series-1:#3987e5; --grid:#2a2a27; --pos-soft:#17301f;
     color-scheme:dark;
   }
 }
@@ -37,7 +37,7 @@ try{var _t=localStorage.getItem('presupuesto_tema');if(_t==='claro')document.doc
   --text:#f0efec; --text-2:#c3c2b7; --muted:#8f8e86;
   --accent:#3987e5; --accent-ink:#ffffff; --accent-soft:#1b2838;
   --pos:#55c483; --neg:#ef7a7a; --warn-bg:#352b12; --warn:#f0c766;
-  --series-1:#3987e5; --grid:#2a2a27;
+  --series-1:#3987e5; --grid:#2a2a27; --pos-soft:#17301f;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -175,6 +175,34 @@ html.qa-on,html.qa-on body{overflow:hidden}
 @keyframes qaSube{from{transform:translateY(100%)}}
 @media (min-width:600px){.qa-fondo{align-items:center}.qa-hoja{border-radius:18px;padding-bottom:18px}.qa-asa{display:none}}
 @media (prefers-reduced-motion:reduce){.qa-fondo,.qa-hoja,.qa-toast{animation:none}}
+/* Cuentas del mes en Resumen (prefijo rc-) y estado pagado */
+.rc{max-width:760px}
+.rc-list{display:flex;flex-direction:column}
+.rc-row{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 8px;border-top:1px solid var(--border);border-radius:0}
+.rc-row:first-child{border-top:0}
+.rc-row:hover{background:var(--surface-2)}
+.rc-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+.rc-row .n{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rc-row .n small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:1px}
+.rc-row .v{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;padding:5px 10px;border-radius:8px;display:inline-flex;align-items:center;gap:6px}
+.rc-row.ok .v{background:var(--pos-soft);color:var(--pos)}
+.rc-row.ok .n small{color:var(--pos)}
+.rc-chk{font-weight:800}
+.gm-cat.pag .gm-row .v{color:var(--pos);display:inline-flex;align-items:center;gap:5px}
+.gm-est{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-top:1px}
+.rc-tot{border-top:2px solid var(--border-2);margin-top:4px;padding:12px 8px 2px}
+.rc-tot .row{display:flex;justify-content:space-between;font-weight:650}
+.rc-barra{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin:8px 0 6px}
+.rc-barra i{display:block;height:100%;background:var(--pos);border-radius:3px}
+table.gm2 td.pg{width:42px;padding-right:6px}
+.gm-pg{all:unset;box-sizing:border-box;cursor:pointer;width:34px;height:34px;border-radius:50%;border:2px solid var(--border-2);display:grid;place-items:center;font-size:15px;font-weight:800;color:transparent;-webkit-tap-highlight-color:transparent}
+.gm-pg:hover{border-color:var(--pos);color:var(--pos)}
+.gm-pg.on{background:var(--pos);border-color:var(--pos);color:#fff}
+.gm-pg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+table.gm2 tr.pagado .gm-n{color:var(--text-2)}
+table.gm2 tr.pagado input.cell{background:var(--pos-soft);border-color:transparent;color:var(--pos);font-weight:600}
+.gm-todopag{margin:0 0 8px}
+.gm-pagar{color:var(--pos);border-color:var(--pos)}
 /* Gasto mensual (prefijo gm-) */
 .gm-wrap{max-width:760px}
 .gm-res{text-align:center;padding:12px 14px 18px}
@@ -572,13 +600,28 @@ function vResumen(){
     ${visible('inversiones')?kpi(esc(vt('inversiones'))+' (aportado)',money(sum(D.inversiones,invAportado)),esc(D.inversiones.map(p=>p.nombre).join(' + ')),'inversiones'):''}
   </div>
   <div class="card"><div class="card-h"><h2>Gasto mensual ${y}</h2><span class="muted small">Clic en una barra para seleccionar el mes</span></div><div id="chart" class="chart"></div></div>
-  <div class="card"><div class="card-h"><h2>Cuentas ${y}</h2><span class="muted small">Clic en una categoría para editarla</span></div>
-  <div class="scroll" data-sk="res"><table>
-    <thead><tr><th class="l sticky">Ítem</th>${MC.map((n,i)=>`<th class="${i===m?'hl':''}">${n}</th>`).join('')}<th>Total</th></tr></thead>
-    <tbody>${cats.map(c=>{const v=MESES.map((_,i)=>catTotal(c,i));return `<tr><td class="l sticky"><button class="lnk" data-act="goCat" data-c="${c.id}">${esc(c.nombre)}</button></td>${v.map((x,i)=>`<td class="${i===m?'hl':''}">${dash(x)}</td>`).join('')}<td class="b">${dash(sum(v))}</td></tr>`}).join('')}</tbody>
-    <tfoot><tr><td class="l sticky">Total</td>${tot.map((x,i)=>`<td class="${i===m?'hl':''}">${dash(x)}</td>`).join('')}<td>${dash(sum(tot))}</td></tr></tfoot>
-  </table></div></div>`;
+  ${cuentasMes(cats,y,m)}`;
 }
+/* Cuentas del mes elegido (encabezado o gráfico): una fila por categoría con su estado de pago.
+   Verde = todos los ítems con monto de ese mes marcados como pagados en Gasto mensual. */
+function cuentasMes(cats,y,m){
+  const E=cats.map(c=>({c,e:catEstado(c,m)})),con=E.filter(x=>x.e.total),vacias=E.length-con.length;
+  const tot=sum(con,x=>x.e.total),pag=sum(con,x=>x.e.pagado),listas=con.filter(x=>x.e.ok).length;
+  const fila=({c,e})=>`<button class="rc-row${e.ok?' ok':''}" data-act="goCat" data-c="${c.id}">
+      <span class="n">${esc(c.nombre)}<small>${e.ok?'Pagado':e.p?`${e.p} de ${e.n} pagados`:'Por pagar'}</small></span>
+      <span class="v">${e.ok?'<span class="rc-chk" aria-hidden="true">✓</span>':''}${money(e.total)}</span></button>`;
+  return `<div class="card rc"><div class="card-h"><h2>Cuentas de ${MESES[m]} ${y}</h2>${con.length?`<span class="small muted">${listas} de ${con.length} pagadas</span>`:''}</div>
+    ${con.length?`<div class="rc-list">${con.map(fila).join('')}</div>
+    <div class="rc-tot"><div class="row"><span>Total</span><b>${money(tot)}</b></div>
+      <div class="rc-barra" aria-hidden="true"><i style="width:${tot?Math.round(Math.min(1,Math.max(0,pag/tot))*100):0}%"></i></div>
+      <div class="small"><span class="pos">Pagado ${money(pag)}</span> · <span class="muted">Por pagar ${money(tot-pag)}</span></div></div>`
+    :'<div class="empty">Sin gastos registrados este mes.</div>'}
+    ${vacias&&con.length?`<div class="small muted" style="margin-top:8px">${vacias} ${vacias===1?'categoría':'categorías'} sin gasto este mes. Toca una cuenta para marcar sus pagos en ${esc(vt('presupuesto'))}.</div>`:''}</div>`;
+}
+// estado de pago de una categoría en el mes m: solo cuentan los ítems con monto
+const itPag=(it,m)=>!!(it.pag&&it.pag[m]);
+function catEstado(c,m){const con=c.items.filter(i=>i.v[m]),p=con.filter(i=>itPag(i,m));
+  return{n:con.length,p:p.length,total:catTotal(c,m),pagado:sum(p,i=>i.v[m]),ok:con.length>0&&p.length===con.length}}
 function niceStep(x){if(x<=0)return 1;const p=10**Math.floor(Math.log10(x)),f=x/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p}
 function compact(n){if(Math.abs(n)>=1e6)return(n/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+' M';if(Math.abs(n)>=1e3)return Math.round(n/1e3)+' mil';return String(n)}
 function barPath(x,y,w,h,r){r=Math.min(r,h,w/2);return`M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`}
@@ -636,9 +679,10 @@ function vPresupuesto(){
     <div class="big">${money(tot)}</div>
     <div class="gm-s">${cats.length?`${conGasto} de ${cats.length} categorías con gasto`:'Sin categorías'}${delta}</div></div>`;
   const filas=cats.map(c=>{
-    const v=valCat(c),on=c.id===U.cat;
-    return `<div class="gm-cat${on?' on':''}${v?'':' vacia'}">
-      <button class="gm-row" data-act="gmCat" data-c="${c.id}" aria-expanded="${on}"><span class="ch" aria-hidden="true">›</span><span class="n">${esc(c.nombre)}</span><span class="v">${v?money(v):'sin gasto'}</span>
+    const v=valCat(c),on=c.id===U.cat,e=todo?null:catEstado(c,m);
+    const est=!e||!e.n?'':e.ok?' pag':'',sub=e&&e.n&&!e.ok&&e.p?`<span class="gm-est">${e.p}/${e.n} pagados</span>`:'';
+    return `<div class="gm-cat${on?' on':''}${v?'':' vacia'}${est}">
+      <button class="gm-row" data-act="gmCat" data-c="${c.id}" aria-expanded="${on}"><span class="ch" aria-hidden="true">›</span><span class="n">${esc(c.nombre)}${sub}</span><span class="v">${est?'<span class="rc-chk" aria-label="Pagado">✓</span>':''}${v?money(v):'sin gasto'}</span>
         ${v?`<span class="bar"><i style="width:${Math.max(2,Math.round(Math.abs(v)/maxCat*100))}%"></i></span>`:''}</button>
       ${on?gmItems(c,m,todo,cm):''}</div>`}).join('');
   const lista=`<div class="card gm-list">${filas||'<div class="empty">Sin categorías. Crea una desde el menú ⋯.</div>'}
@@ -661,10 +705,13 @@ function gmItems(c,m,todo,cm){
         <tfoot><tr><td class="l sticky">Total</td>${tots.map((v,i)=>`<td class="${i===cm?'hl':''}">${dash(v)}</td>`).join('')}<td>${dash(sum(tots))}</td>${ed?'<td></td>':''}</tr></tfoot>
       </table></div>${acc}</div>`;
   }
-  return `<div class="gm-items">${barra}<table class="gm2"><tbody>${c.items.map(it=>`<tr>
+  const e=catEstado(c,m);
+  const todoPag=e.n?`<div class="gm-todopag"><button class="btn sm${e.ok?'':' gm-pagar'}" data-act="gmPagarTodo">${e.ok?'Desmarcar pagos':'✓ Marcar todo como pagado'}</button></div>`:'';
+  return `<div class="gm-items">${barra}${todoPag}<table class="gm2"><tbody>${c.items.map(it=>{const p=itPag(it,m);return `<tr class="${p&&it.v[m]?'pagado':''}">
+      <td class="pg">${it.v[m]?`<button class="gm-pg${p?' on':''}" data-act="gmPagar" data-i="${it.id}" aria-pressed="${p}" aria-label="${p?'Pagado':'Marcar como pagado'}: ${esc(it.nombre)}" title="${p?'Pagado (toca para desmarcar)':'Marcar como pagado'}">✓</button>`:''}</td>
       <td class="l">${gmNombre(it,ed)}</td>
       <td><input class="cell" type="text" inputmode="numeric" value="${num(it.v[m])}" data-ch="cell" data-i="${it.id}" data-m="${m}" data-col="m" data-fk="c:${it.id}:${m}" placeholder="0" aria-label="${esc(it.nombre)}, ${MESES[m]}"></td>
-      ${ed?`<td class="x-td"><button class="x" data-act="delItem" data-i="${it.id}" title="Eliminar ítem" aria-label="Eliminar ${esc(it.nombre)}">✕</button></td>`:''}</tr>`).join('')||`<tr><td class="l empty">Sin ítems.</td></tr>`}</tbody></table>${acc}</div>`;
+      ${ed?`<td class="x-td"><button class="x" data-act="delItem" data-i="${it.id}" title="Eliminar ítem" aria-label="Eliminar ${esc(it.nombre)}">✕</button></td>`:''}</tr>`}).join('')||`<tr><td class="l empty">Sin ítems.</td></tr>`}</tbody></table>${acc}</div>`;
 }
 // nombre del ítem: texto fijo; editable solo en el modo Editar
 const gmNombre=(it,ed)=>ed?`<input class="name" type="text" value="${esc(it.nombre)}" data-ch="itemName" data-i="${it.id}" data-fk="n:${it.id}" aria-label="Nombre del ítem">`:`<span class="gm-n">${esc(it.nombre)}</span>`;
@@ -1108,7 +1155,7 @@ function ask(msg,def=''){const r=prompt(msg,def);return r==null?null:r.trim()}
 function askNum(msg,def){const r=prompt(msg,def==null?'':nf.format(def));if(r==null)return null;const v=parseNum(r);if(v==null||isNaN(v)){alert('Monto no válido');return null}return v}
 const ACT={
   go:d=>{U.view=d.v;U.abEdit=null;U.cuEdit=null;render();window.scrollTo(0,0)},
-  goCat:d=>{U.view='presupuesto';U.cat=d.c;render();window.scrollTo(0,0)},
+  goCat:d=>{U.view='presupuesto';U.cat=d.c;U.gmMes=U.mes;U.gmTodo=false;U.gmEdit=null;render();window.scrollTo(0,0)}, // abre la cuenta en el mismo mes que se veía en Resumen
   selCat:d=>{U.cat=d.c;render()},
   addCat:()=>{const n=ask('Nombre de la nueva categoría:');if(!n)return;const c={id:nid('c'),nombre:n,items:[{id:nid('i'),nombre:n,v:Array(12).fill(null)}]};yearCats(U.anio).push(c);U.cat=c.id;commit()},
   renCat:()=>{const c=curCat();const n=ask('Nuevo nombre:',c.nombre);if(!n)return;c.nombre=n;commit()},
@@ -1557,6 +1604,10 @@ Object.assign(FORM,{
 });
 Object.assign(ACT,{
   gmCat:d=>{U.cat=U.cat===d.c?null:d.c;U.gmEdit=null;render()},
+  // pagado: por ítem y mes (it.pag[m]); en Resumen la cuenta se pone verde cuando todos sus ítems con monto están pagados
+  gmPagar:d=>{const it=findItem(d.i),m=gmMes();it.pag=it.pag||Array(12).fill(false);it.pag[m]=!it.pag[m];commit()},
+  gmPagarTodo:()=>{const c=curCat(),m=gmMes();if(!c)return;const e=catEstado(c,m),val=!e.ok;
+    c.items.filter(i=>i.v[m]).forEach(i=>{i.pag=i.pag||Array(12).fill(false);i.pag[m]=val});commit()},
   gmEditar:()=>{U.gmEdit=U.gmEdit===U.cat?null:U.cat;render()},
   gmTodoT:()=>{U.gmTodo=!U.gmTodo;render()},
   gmAddItem:()=>{const c=curCat();if(!c)return;const n=ask('Nombre del nuevo ítem:');if(!n)return;
