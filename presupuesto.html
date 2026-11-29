@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Presupuesto Familiar</title>
+<title>NIDO · Personal Finance</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#2a78d6">
+<meta name="theme-color" content="#0f2443">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<meta name="apple-mobile-web-app-title" content="Presupuesto">
+<meta name="apple-mobile-web-app-title" content="NIDO">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <script>/* tema elegido (claro/oscuro), antes de dibujar para que no parpadee */
@@ -45,7 +45,10 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",s
 .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
 aside{background:var(--surface);border-right:1px solid var(--border);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
 .brand{font-weight:700;font-size:16px;padding:0 10px 16px}
-.brand small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:6px}
+.brand-fila{display:flex;align-items:center;gap:10px;letter-spacing:.18em}
+.brand-fila img{border-radius:7px;flex:none}
+.lock-logo{width:64px;height:64px;border-radius:15px;margin:0 auto 2px;display:block;box-shadow:0 8px 22px rgba(15,36,67,.25)}
 nav{display:flex;flex-direction:column;gap:2px}
 nav button{all:unset;cursor:pointer;padding:8px 10px;border-radius:8px;color:var(--text-2);font-size:14px}
 nav button:hover{background:var(--surface-2);color:var(--text)}
@@ -170,6 +173,29 @@ table.gm input.cell{width:110px}
 .lockbox .msg{min-height:18px;color:var(--neg);font-size:13px}
 .lockbox .btn{justify-content:center}
 .lockpie{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;color:var(--muted);letter-spacing:.04em}
+/* ===== animación de inicio (splash): clases con prefijo sp- ===== */
+#sp{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#sp.sp-out{animation:spOut .45s cubic-bezier(.4,0,.2,1) forwards;pointer-events:none}
+.sp-tile{position:relative;width:104px;height:104px;border-radius:24px;background:linear-gradient(180deg,#1b3a63,#0f2443);overflow:hidden;
+  box-shadow:0 12px 32px rgba(15,36,67,.28),0 2px 6px rgba(0,0,0,.10);opacity:0;transform:scale(.9);animation:spTile .55s cubic-bezier(.2,.8,.2,1) .05s forwards}
+.sp-tile svg{position:absolute;inset:0;width:100%;height:100%}
+.sp-capa{fill:#fff;opacity:0;transform:translateY(7px);animation:spUp .45s cubic-bezier(.2,.8,.2,1) forwards}
+.sp-capa.c3{animation-delay:.28s}.sp-capa.c2{animation-delay:.38s}.sp-capa.c1{animation-delay:.48s}
+.sp-huevo{fill:#d6a84e;opacity:0;transform:translateY(-9px);animation:spUp .55s cubic-bezier(.2,.8,.2,1) .66s forwards}
+.sp-txt{text-align:center}
+.sp-nom{font-size:30px;font-weight:700;letter-spacing:.5em;margin-right:-.5em;color:var(--text);line-height:1;opacity:0;animation:spNom .7s cubic-bezier(.2,.8,.2,1) .78s forwards}
+.sp-sub{font-size:11px;font-weight:600;color:var(--muted);margin-top:10px;letter-spacing:.34em;margin-right:-.34em;opacity:0;animation:spFade .5s ease 1s forwards}
+.sp-pie{position:absolute;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;color:var(--muted);letter-spacing:.08em;opacity:0;animation:spFade .5s ease 1.1s forwards}
+@keyframes spTile{to{opacity:1;transform:scale(1)}}
+@keyframes spUp{to{opacity:1;transform:none}}
+@keyframes spNom{to{opacity:1;letter-spacing:.2em;margin-right:-.2em}}
+@keyframes spFade{to{opacity:1}}
+@keyframes spOut{to{opacity:0;transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){
+  .sp-tile,.sp-nom,.sp-sub,.sp-pie,.sp-capa,.sp-huevo{animation:spFade .3s ease forwards;transform:none}
+  .sp-nom{letter-spacing:.2em;margin-right:-.2em}
+  #sp.sp-out{animation:spFade .25s ease reverse forwards}
+}
 /* ===== bienvenida (primer uso) y teclado de PIN: todas las clases con prefijo ob- ===== */
 #ob{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--text);overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(18px + env(safe-area-inset-bottom,0px))}
 #ob[hidden]{display:none}
@@ -238,9 +264,18 @@ html.ob-on,html.ob-on body{overflow:hidden}
 </style>
 </head>
 <body>
+<div id="sp" aria-hidden="true">
+  <div class="sp-tile"><svg viewBox="0 0 100 100"><defs><clipPath id="spNido"><path d="M22 51H78A28 25 0 0 1 22 51Z"/></clipPath></defs>
+    <ellipse class="sp-huevo" cx="50" cy="35" rx="10" ry="12.5"/>
+    <g clip-path="url(#spNido)"><rect class="sp-capa c1" x="20" y="51" width="60" height="7"/><rect class="sp-capa c2" x="20" y="61" width="60" height="5.5"/><rect class="sp-capa c3" x="20" y="69.5" width="60" height="8"/></g></svg></div>
+  <div class="sp-txt"><div class="sp-nom">NIDO</div><div class="sp-sub">PERSONAL FINANCE</div></div>
+  <div class="sp-pie">by Cortiz</div>
+</div>
+<script>/* animación de inicio: se muestra al abrir la app, no al recargar dentro de la misma sesión */
+try{if(sessionStorage.getItem('presupuesto_splash')){var _sp=document.getElementById('sp');_sp.parentNode.removeChild(_sp)}else sessionStorage.setItem('presupuesto_splash','1')}catch(e){}</script>
 <div class="app">
   <aside>
-    <div class="brand">Presupuesto Familiar<small>Datos guardados en este equipo</small></div>
+    <div class="brand"><span class="brand-fila"><img src="icons/icon-192.png" alt="" width="28" height="28">NIDO</span><small>Personal Finance · by Cortiz</small></div>
     <nav id="nav"></nav>
   </aside>
   <main id="main"></main>
@@ -1054,8 +1089,8 @@ const ACT={
     D=JSON.parse(JSON.stringify(SEED));migrar(D);U.cat=null;U.view='resumen';const ys=years();U.anio=ys[ys.length-1];save();rerender()},
   empezar:()=>{delete D.vacio;commit()},
   compartir:()=>{const url=location.origin+location.pathname.replace(/[^/]*$/,'');
-    const txt='Te comparto Presupuesto Familiar, una app para ordenar tus gastos. Para instalarla: en Android ábrela en Chrome y toca "Instalar app"; en iPhone ábrela en Safari, toca Compartir y luego "Agregar a pantalla de inicio". Tus datos quedan solo en tu celular.';
-    if(navigator.share){navigator.share({title:'Presupuesto Familiar',text:txt,url}).catch(()=>{});return}
+    const txt='Te comparto NIDO, una app para ordenar tus finanzas personales. Para instalarla: en Android ábrela en Chrome y toca "Instalar app"; en iPhone ábrela en Safari, toca Compartir y luego "Agregar a pantalla de inicio". Tus datos quedan solo en tu celular.';
+    if(navigator.share){navigator.share({title:'NIDO · Personal Finance',text:txt,url}).catch(()=>{});return}
     (navigator.clipboard?navigator.clipboard.writeText(txt+' '+url):Promise.reject()).then(()=>{U._copiado=true;render();setTimeout(()=>{U._copiado=false;if(U.view==='ajustes')render()},3000)},()=>prompt('Copia este enlace:',url))},
 };
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
@@ -1365,8 +1400,8 @@ function mostrarBloqueo(){
   if(espera){SEC.msg=`Demasiados intentos. Espera ${Math.ceil((it.hasta-Date.now())/1000)} segundos.`;LK.pin='';setTimeout(()=>{if(bloqueada()){SEC.msg='';mostrarBloqueo()}},it.hasta-Date.now()+200)}
   const len=SEC.rec.len||0,shake=LK.shake;LK.shake=false;
   el.innerHTML=`<div class="lockbox">
-    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
-    <div class="b" style="font-size:20px">${(()=>{let n='';try{n=localStorage.getItem(NKEY)||''}catch(e){}return n?'Hola, '+esc(n):'Presupuesto Familiar'})()}</div>
+    <img class="lock-logo" src="icons/icon-192.png" alt="NIDO">
+    <div class="b" style="font-size:20px">${(()=>{let n='';try{n=localStorage.getItem(NKEY)||''}catch(e){}return n?'Hola, '+esc(n):'NIDO'})()}</div>
     <div class="muted small">${len?`Ingresa tu PIN de ${len} dígitos`:'Ingresa tu PIN'}</div>
     ${obPadHTML(LK.pin.length,len,shake,espera||LK.busy,len?'':'ok')}
     ${SEC.rec.bio&&bioDisponible()?`<button class="btn" data-act="bioAbrir">Entrar con ${BIO}</button>`:''}
@@ -1396,7 +1431,7 @@ async function bioPrf(id,salt){
 }
 async function bioActivar(){
   const salt=rnd(32);
-  const cred=await navigator.credentials.create({publicKey:{rp:{name:'Presupuesto Familiar'},user:{id:rnd(16),name:'Presupuesto Familiar',displayName:'Presupuesto Familiar'},
+  const cred=await navigator.credentials.create({publicKey:{rp:{name:'NIDO'},user:{id:rnd(16),name:'NIDO',displayName:'NIDO · Personal Finance'},
     challenge:rnd(32),pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,attestation:'none',
     authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},extensions:{prf:{eval:{first:salt}}}}});
   const ext=cred.getClientExtensionResults();
@@ -1759,6 +1794,13 @@ try{if(!localStorage.getItem(KEY))save()}catch(e){saveError=true}
 if(migrar(D))save();
 {const s=SEC.rec&&sesValida();if(s)abrirConRaw(unb64(s.k)).catch(()=>{sesBorrar();render()});else render()}
 if(obNecesario())obIniciar(); // primer uso en este dispositivo: bienvenida sobre la app
+// fin de la animación de inicio (~1,7 s desde que empezó a cargar; un toque la salta)
+{const sp=document.getElementById('sp');if(sp){
+  const reducido=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let fuera=false;const salir=()=>{if(fuera)return;fuera=true;sp.classList.add('sp-out');setTimeout(()=>sp.remove(),450)};
+  sp.addEventListener('click',salir);
+  setTimeout(salir,Math.max(0,(reducido?700:1900)-performance.now()));
+}}
 /* ================= PWA ================= */
 // Solo funciona servida por http(s); al abrir el archivo con doble clic simplemente se omite.
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
