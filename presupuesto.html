@@ -144,6 +144,48 @@ summary .m{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px}.sw.f{background:var(--pos)}.sw.g{background:var(--series-1)}
 .formrow label.full{flex:1 1 100%;min-width:0}
 select.selcompra{width:100%;max-width:100%;text-overflow:ellipsis}
+/* Gasto mensual (prefijo gm-) */
+.gm-wrap{max-width:760px}
+.gm-res{text-align:center;padding:12px 14px 18px}
+.gm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.gm-mes{display:flex;align-items:center;gap:2px;flex:1;justify-content:center;padding-left:38px}
+.gm-mes b{font-size:15px;min-width:140px;text-align:center}
+.gm-nav{all:unset;cursor:pointer;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--text-2);font-size:22px;line-height:1}
+.gm-nav:hover{background:var(--surface-2);color:var(--text)}
+.gm-nav[disabled]{opacity:.25;cursor:default;background:none}
+.gm-s{font-size:13px;color:var(--text-2);margin-top:4px}
+details.gm-menu{border:0;position:relative}
+details.gm-menu>summary{padding:4px 12px;font-size:18px;line-height:1;letter-spacing:.05em;gap:0}
+details.gm-menu>summary::before{content:none}
+.gm-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.16);padding:6px;min-width:210px;display:flex;flex-direction:column;text-align:left}
+.gm-pop>button,.gm-pop>label{all:unset;box-sizing:border-box;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--text)}
+.gm-pop>button:hover{background:var(--surface-2)}
+.gm-list{padding:2px 16px}
+.gm-cat+.gm-cat{border-top:1px solid var(--border)}
+.gm-row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:14px minmax(0,1fr) auto;column-gap:8px;align-items:center;width:100%;padding:13px 0}
+.gm-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.gm-row .ch{color:var(--muted);font-size:16px;transition:transform .15s;line-height:1}
+.gm-cat.on .gm-row .ch{transform:rotate(90deg);color:var(--accent)}
+.gm-row .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gm-row .v{font-weight:650;font-variant-numeric:tabular-nums}
+.gm-row .bar{grid-column:2/4;height:4px;border-radius:2px;background:var(--surface-2);margin-top:8px;overflow:hidden}
+.gm-row .bar i{display:block;height:100%;background:var(--series-1);border-radius:2px}
+.gm-cat.vacia .n,.gm-cat.vacia .v{color:var(--muted);font-weight:500}
+.gm-cat.vacia .v{font-size:13px}
+.gm-items{padding:0 0 14px 22px}
+table.gm2 td{padding:3px 0;border-bottom:1px solid var(--border);white-space:normal}
+table.gm2 tr:last-child td{border-bottom:0}
+table.gm2 td.l{width:100%;padding-right:10px}
+table.gm2 .gm-n{font-size:14px}
+table.gm2 input.cell{width:124px;border-color:var(--border);background:var(--surface-2);padding:7px 9px}
+table.gm2 input.cell:focus{background:var(--surface)}
+table.gm2 input.name{width:100%;min-width:0}
+table.gm2 td.x-td{padding-left:4px}
+.gm-items table.grid .gm-n{padding:0 6px}
+.gm-edit{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.gm-acc{display:flex;gap:8px;justify-content:space-between;margin-top:10px}
+.gm-pie{text-align:center;padding:14px 0;border-top:1px solid var(--border)}
+@media (max-width:560px){.gm-list{padding:2px 14px}.gm-items{padding-left:8px}table.gm2 input.cell{width:108px}.gm-mes b{min-width:120px}}
 table.gm td:first-child{width:100%}
 table.gm input.name{width:100%;min-width:110px}
 table.gm input.cell{width:110px}
@@ -401,7 +443,7 @@ function migrarResto(o){
 /* ================= estado de UI ================= */
 let U=Object.assign({view:'resumen',anio:null,mes:new Date().getMonth(),cat:null,cuotasPer:null,filtroTC:'',verTerminadas:false,open:{},abPer:null,abTC:null},readJSON(UKEY));
 U.view='resumen'; // la app siempre abre en Resumen
-U.abEdit=null;U.cuEdit=null;U.compEdit=null;U.compCuotas=null;U._focus=null;U.gmMes=null;U.planEdit=null;U.planPer=null;U._copiado=false; // al abrir, Gasto mensual parte en el mes actual
+U.gmEdit=null;U.abEdit=null;U.cuEdit=null;U.compEdit=null;U.compCuotas=null;U._focus=null;U.gmMes=null;U.planEdit=null;U.planPer=null;U._copiado=false; // al abrir, Gasto mensual parte en el mes actual
 if(!U.anio||!D.presupuesto[U.anio]){const ys=years(),cy=String(new Date().getFullYear());U.anio=ys.includes(cy)?cy:ys[ys.length-1]}
 if(!U.open) U.open={};
 
@@ -532,65 +574,65 @@ function drawChart(){
 }
 
 /* ---------- Presupuesto mensual ---------- */
+/* Gasto mensual: resumen del mes + una lista de categorías (acordeón, una abierta a la vez: U.cat).
+   Lo que se usa poco va en el menú ⋯ (12 meses, año, nueva categoría/año) y en el modo Editar de cada categoría (U.gmEdit). */
 function vPresupuesto(){
-  const cats=yearCats(U.anio);
-  if(!cats.find(c=>c.id===U.cat)) U.cat=cats[0]?.id||null;
-  const c=cats.find(x=>x.id===U.cat);
-  const cm=String(new Date().getFullYear())===U.anio?new Date().getMonth():-1;
+  const y=U.anio,cats=yearCats(y),todo=!!U.gmTodo;
+  if(U.cat&&!cats.find(c=>c.id===U.cat)) U.cat=null;
+  const cm=String(new Date().getFullYear())===y?new Date().getMonth():-1;
   const m=gmMes();
-  let body='<div class="card empty">No hay categorías. Agrega una para empezar.</div>';
-  if(c){
+  const valCat=c=>todo?sum(MESES.map((_,i)=>catTotal(c,i))):catTotal(c,m);
+  const tot=todo?sum(MESES.map((_,i)=>monthTotal(y,i))):monthTotal(y,m);
+  const prev=m>0?monthTotal(y,m-1):(D.presupuesto[+y-1]?monthTotal(String(+y-1),11):null);
+  const prevN=m>0?MESES[m-1]:'diciembre '+(+y-1);
+  const conGasto=cats.filter(c=>valCat(c)!==0).length;
+  const maxCat=Math.max(1,...cats.map(c=>Math.abs(valCat(c))));
+  let delta='';
+  if(!todo&&prev){const p=Math.round((tot-prev)/Math.abs(prev)*100);delta=` · <span class="${p>0?'neg':p<0?'pos':''}">${p>0?'+':''}${p}% vs ${prevN.toLowerCase()}</span>`}
+  const menu=`<details class="gm-menu"><summary class="btn" aria-label="Más opciones">⋯</summary><div class="gm-pop">
+      <button data-act="gmTodoT">${todo?'Ver por mes':'Ver los 12 meses'}</button>
+      ${years().length>1?`<label>Año <select data-ch="anio">${yearOpts()}</select></label>`:''}
+      <button data-act="addCat">Nueva categoría</button>
+      <button data-act="newYear">Nuevo año</button></div></details>`;
+  const nav=todo?`<div class="gm-mes"><b>Año ${y}</b></div>`
+    :`<div class="gm-mes"><button class="gm-nav" data-act="gmMes" data-d="-1" aria-label="Mes anterior" ${m===0?'disabled':''}>‹</button>
+      <b>${MESES[m]} ${y}</b><button class="gm-nav" data-act="gmMes" data-d="1" aria-label="Mes siguiente" ${m===11?'disabled':''}>›</button></div>`;
+  const resumen=`<div class="card gm-res"><div class="gm-top">${nav}${menu}</div>
+    <div class="big">${money(tot)}</div>
+    <div class="gm-s">${cats.length?`${conGasto} de ${cats.length} categorías con gasto`:'Sin categorías'}${delta}</div></div>`;
+  const filas=cats.map(c=>{
+    const v=valCat(c),on=c.id===U.cat;
+    return `<div class="gm-cat${on?' on':''}${v?'':' vacia'}">
+      <button class="gm-row" data-act="gmCat" data-c="${c.id}" aria-expanded="${on}"><span class="ch" aria-hidden="true">›</span><span class="n">${esc(c.nombre)}</span><span class="v">${v?money(v):'sin gasto'}</span>
+        ${v?`<span class="bar"><i style="width:${Math.max(2,Math.round(Math.abs(v)/maxCat*100))}%"></i></span>`:''}</button>
+      ${on?gmItems(c,m,todo,cm):''}</div>`}).join('');
+  const lista=`<div class="card gm-list">${filas||'<div class="empty">Sin categorías. Crea una desde el menú ⋯.</div>'}
+    ${!todo&&m>0&&cats.some(c=>c.items.some(i=>i.v[m-1]))?`<div class="gm-pie"><button class="btn" data-act="gmCopiar">Copiar montos de ${MESES[m-1].toLowerCase()}</button></div>`:''}</div>`;
+  return `<div class="gm-wrap">${resumen}${lista}<div class="note" style="text-align:center">Puedes escribir sumas en los montos, como en Excel: <b>=12000+8500</b>. Los negativos restan.</div></div>`;
+}
+function gmItems(c,m,todo,cm){
+  const ed=U.gmEdit===c.id;
+  const barra=ed?`<div class="gm-edit"><button class="btn sm" data-act="renCat">Renombrar</button><button class="btn sm" data-act="moveCat" data-d="-1" aria-label="Subir">↑</button><button class="btn sm" data-act="moveCat" data-d="1" aria-label="Bajar">↓</button><button class="btn sm danger" data-act="delCat">Eliminar categoría</button></div>`:'';
+  const acc=`<div class="gm-acc"><button class="btn sm" data-act="gmAddItem">+ Agregar ítem</button><button class="btn sm${ed?' primary':''}" data-act="gmEditar">${ed?'Listo':'Editar'}</button></div>`;
+  if(todo){
     const tots=MESES.map((_,i)=>catTotal(c,i));
-    const ant=it=>m>0?it.v[m-1]:null;
-    const tabla=U.gmTodo?'':`<div class="scroll"><table class="gm">
-        <thead><tr><th class="l">Ítem</th><th class="hl">${MESES[m]}</th><th class="muted opt">${m>0?MC[m-1]:''}</th><th class="opt">Total año</th><th></th></tr></thead>
+    return `<div class="gm-items">${barra}<div class="scroll" data-sk="grid"><table class="grid">
+        <thead><tr><th class="l sticky">Ítem</th>${MC.map((n,i)=>`<th class="${i===cm?'hl':''}">${n}</th>`).join('')}<th>Total</th>${ed?'<th></th>':''}</tr></thead>
         <tbody>${c.items.map(it=>`<tr>
-          <td class="l"><input class="name" type="text" value="${esc(it.nombre)}" data-ch="itemName" data-i="${it.id}" data-fk="n:${it.id}"></td>
-          <td class="hl"><input class="cell" type="text" inputmode="numeric" value="${num(it.v[m])}" data-ch="cell" data-i="${it.id}" data-m="${m}" data-col="m" data-fk="c:${it.id}:${m}" placeholder="0"></td>
-          <td class="muted opt">${m>0?dash(ant(it)):''}</td>
-          <td class="opt">${dash(sum(it.v))}</td>
-          <td><button class="x" data-act="delItem" data-i="${it.id}" title="Eliminar ítem">✕</button></td></tr>`).join('')||`<tr><td colspan="5" class="l empty">Sin ítems.</td></tr>`}</tbody>
-        <tfoot><tr><td class="l">Total</td><td class="hl">${dash(tots[m])}</td><td class="muted opt">${m>0?dash(tots[m-1]):''}</td><td class="opt">${dash(sum(tots))}</td><td></td></tr></tfoot>
-      </table></div>`;
-    body=`<div class="card">
-      <div class="card-h"><h2>${esc(c.nombre)} · ${U.gmTodo?U.anio:MESES[m]+' '+U.anio}</h2>
-        <div class="rowgap">
-          <button class="btn sm" data-act="moveCat" data-d="-1" title="Mover a la izquierda">←</button>
-          <button class="btn sm" data-act="moveCat" data-d="1" title="Mover a la derecha">→</button>
-          <button class="btn sm" data-act="renCat">Renombrar</button>
-          <button class="btn sm danger" data-act="delCat">Eliminar categoría</button>
-        </div></div>
-      ${tabla}
-      ${!U.gmTodo?'':`<div class="scroll" data-sk="grid"><table class="grid">
-        <thead><tr><th class="l sticky">Ítem</th>${MC.map((n,i)=>`<th class="${i===cm?'hl':''}">${n}</th>`).join('')}<th>Total</th><th></th></tr></thead>
-        <tbody>${c.items.map(it=>`<tr>
-          <td class="l sticky"><input class="name" type="text" value="${esc(it.nombre)}" data-ch="itemName" data-i="${it.id}" data-fk="n:${it.id}"></td>
+          <td class="l sticky">${gmNombre(it,ed)}</td>
           ${it.v.map((v,i)=>`<td class="${i===cm?'hl':''}"><input class="cell" type="text" inputmode="numeric" value="${num(v)}" data-ch="cell" data-i="${it.id}" data-m="${i}" data-col="${i}" data-fk="c:${it.id}:${i}"></td>`).join('')}
           <td class="b">${dash(sum(it.v))}</td>
-          <td><button class="x" data-act="delItem" data-i="${it.id}" title="Eliminar ítem">✕</button></td></tr>`).join('')||`<tr><td colspan="15" class="l empty">Sin ítems.</td></tr>`}</tbody>
-        <tfoot><tr><td class="l sticky">Total</td>${tots.map((v,i)=>`<td class="${i===cm?'hl':''}">${dash(v)}</td>`).join('')}<td>${dash(sum(tots))}</td><td></td></tr></tfoot>
-      </table></div>`}
-      <div class="rowgap" style="margin-top:12px;justify-content:space-between">
-        <button class="btn" data-act="addItem">+ Agregar ítem</button>
-        <div class="rowgap small">
-          <span class="muted">Copiar valores de</span>
-          <select id="cpFrom">${MESES.map((n,i)=>`<option value="${i}" ${i===Math.max(0,m-1)?'selected':''}>${n}</option>`).join('')}</select>
-          <span class="muted">a</span>
-          <select id="cpTo">${MESES.map((n,i)=>`<option value="${i}" ${i===m?'selected':''}>${n}</option>`).join('')}</select>
-          <label class="rowgap"><input type="checkbox" id="cpAll"> todas las categorías</label>
-          <button class="btn sm" data-act="copyMonth">Copiar</button>
-        </div>
-      </div>
-      <div class="note">Tip: puedes escribir sumas como en Excel (ej. <b>=12000+8500</b>). Enter baja a la fila siguiente. Los montos negativos restan (ej. reembolsos).</div>
-    </div>`;
+          ${ed?`<td><button class="x" data-act="delItem" data-i="${it.id}" title="Eliminar ítem">✕</button></td>`:''}</tr>`).join('')||`<tr><td colspan="15" class="l empty">Sin ítems.</td></tr>`}</tbody>
+        <tfoot><tr><td class="l sticky">Total</td>${tots.map((v,i)=>`<td class="${i===cm?'hl':''}">${dash(v)}</td>`).join('')}<td>${dash(sum(tots))}</td>${ed?'<td></td>':''}</tr></tfoot>
+      </table></div>${acc}</div>`;
   }
-  return `<div class="toolbar"><label>Año <select data-ch="anio">${yearOpts()}</select></label>
-    ${U.gmTodo?'':`<span class="rowgap" style="gap:4px"><button class="btn sm" data-act="gmMes" data-d="-1" aria-label="Mes anterior">‹</button><select data-ch="gmMes" aria-label="Mes">${MESES.map((n,i)=>`<option value="${i}" ${i===m?'selected':''}>${n}</option>`).join('')}</select><button class="btn sm" data-act="gmMes" data-d="1" aria-label="Mes siguiente">›</button></span>`}
-    <label class="small"><input type="checkbox" data-ch="gmTodo" ${U.gmTodo?'checked':''}> Ver los 12 meses</label>
-    <button class="btn sm" data-act="newYear">+ Nuevo año</button></div>
-  <div class="chips">${cats.map(x=>`<button class="chip ${x.id===U.cat?'on':''}" data-act="selCat" data-c="${x.id}">${esc(x.nombre)}${U.gmTodo?'':` <span style="opacity:.75">${dash(catTotal(x,m))}</span>`}</button>`).join('')}<button class="chip add" data-act="addCat">+ Categoría</button></div>
-  ${U.gmTodo?'':`<div class="small muted" style="margin:-6px 0 12px">Total de ${MESES[m]}: <b style="color:var(--text)">${money(monthTotal(U.anio,m))}</b></div>`}${body}`;
+  return `<div class="gm-items">${barra}<table class="gm2"><tbody>${c.items.map(it=>`<tr>
+      <td class="l">${gmNombre(it,ed)}</td>
+      <td><input class="cell" type="text" inputmode="numeric" value="${num(it.v[m])}" data-ch="cell" data-i="${it.id}" data-m="${m}" data-col="m" data-fk="c:${it.id}:${m}" placeholder="0" aria-label="${esc(it.nombre)}, ${MESES[m]}"></td>
+      ${ed?`<td class="x-td"><button class="x" data-act="delItem" data-i="${it.id}" title="Eliminar ítem" aria-label="Eliminar ${esc(it.nombre)}">✕</button></td>`:''}</tr>`).join('')||`<tr><td class="l empty">Sin ítems.</td></tr>`}</tbody></table>${acc}</div>`;
 }
+// nombre del ítem: texto fijo; editable solo en el modo Editar
+const gmNombre=(it,ed)=>ed?`<input class="name" type="text" value="${esc(it.nombre)}" data-ch="itemName" data-i="${it.id}" data-fk="n:${it.id}" aria-label="Nombre del ítem">`:`<span class="gm-n">${esc(it.nombre)}</span>`;
 // mes que se está viendo en Gasto mensual (por defecto, el mes actual)
 function gmMes(){if(U.gmMes==null){const cm=String(new Date().getFullYear())===U.anio?new Date().getMonth():U.mes;U.gmMes=cm}return U.gmMes}
 const curCat=()=>yearCats(U.anio).find(c=>c.id===U.cat);
@@ -1484,6 +1526,15 @@ Object.assign(FORM,{
     if(o.inicio>=curPer()&&planMeses().includes(o.inicio))U.planPer=o.inicio;commit()},
 });
 Object.assign(ACT,{
+  gmCat:d=>{U.cat=U.cat===d.c?null:d.c;U.gmEdit=null;render()},
+  gmEditar:()=>{U.gmEdit=U.gmEdit===U.cat?null:U.cat;render()},
+  gmTodoT:()=>{U.gmTodo=!U.gmTodo;render()},
+  gmAddItem:()=>{const c=curCat();if(!c)return;const n=ask('Nombre del nuevo ítem:');if(!n)return;
+    const it={id:nid('i'),nombre:n,v:Array(12).fill(null)};c.items.push(it);U._focus=U.gmTodo?null:'c:'+it.id+':'+gmMes();commit()},
+  gmCopiar:()=>{const m=gmMes();if(m<1)return;const cats=yearCats(U.anio);
+    const has=cats.some(c=>c.items.some(i=>i.v[m]));
+    if(!confirm(has?`${MESES[m]} ya tiene montos. ¿Reemplazarlos con los de ${MESES[m-1]} en todas las categorías?`:`¿Copiar los montos de ${MESES[m-1]} a ${MESES[m]} en todas las categorías?`))return;
+    cats.forEach(c=>c.items.forEach(i=>{i.v[m]=i.v[m-1]}));commit()},
   gmMes:d=>{const m=gmMes()+ +d.d;if(m<0||m>11)return;U.gmMes=m;render()},
   planSel:d=>{U.planPer=d.p;render()},
   tema:d=>{aplicarTema(d.t);render()},
@@ -1774,6 +1825,8 @@ const OBA={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act](b.dataset,b)}});
 document.addEventListener('change',e=>{const t=e.target.closest('[data-ch]');if(t&&CH[t.dataset.ch])CH[t.dataset.ch](t)});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(f){e.preventDefault();FORM[f.dataset.form](f)}});
+// el menú ⋯ de Gasto mensual se cierra al tocar fuera de él
+document.addEventListener('click',e=>{document.querySelectorAll('details.gm-menu[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details[data-dk]'))U.open[d.dataset.dk]=d.open},true);
 document.addEventListener('focusin',e=>{if(e.target.matches('input.cell,input.num')&&e.target.type==='text')setTimeout(()=>e.target.select(),0)});
 document.addEventListener('keydown',e=>{
