@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <script>/* tema elegido (claro/oscuro), antes de dibujar para que no parpadee */
-try{var _t=localStorage.getItem('presupuesto_tema');if(_t==='claro')document.documentElement.dataset.theme='light';else if(_t==='oscuro')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+try{var _t=localStorage.getItem('presupuesto_tema'),_m={claro:'light',oscuro:'dark',rosa:'rosa',galaxia:'galaxia'};if(_m[_t])document.documentElement.dataset.theme=_m[_t]}catch(e){}</script>
 <style>
 :root{
   --bg:#f5f5f3; --surface:#ffffff; --surface-2:#f1f1ee; --border:#e4e3de; --border-2:#d3d2cc;
@@ -40,6 +40,41 @@ try{var _t=localStorage.getItem('presupuesto_tema');if(_t==='claro')document.doc
   --series-1:#3987e5; --grid:#2a2a27; --pos-soft:#17301f;
   color-scheme:dark;
 }
+/* Tema Rosa (estilo K-pop / Barbie): rosado fucsia con toques lila */
+:root[data-theme="rosa"]{
+  --bg:#fff0f7; --surface:#ffffff; --surface-2:#ffe4f1; --border:#f8cfe3; --border-2:#f0b3d2;
+  --text:#3d0f2e; --text-2:#7a3a63; --muted:#b06a96;
+  --accent:#e0218a; --accent-ink:#ffffff; --accent-soft:#ffdcee;
+  --pos:#0f8a5f; --neg:#c4124f; --warn-bg:#f3e6ff; --warn:#6d2fa8;
+  --series-1:#e0218a; --grid:#fbe1ee; --pos-soft:#ddf5ea;
+  color-scheme:light;
+}
+:root[data-theme="rosa"] body{background:linear-gradient(160deg,#fff4fa 0%,#ffe6f3 45%,#f4e8ff 100%) fixed}
+:root[data-theme="rosa"] aside{background:linear-gradient(180deg,#fff 0%,#fff2f9 100%)}
+:root[data-theme="rosa"] .card,:root[data-theme="rosa"] .kpi{border-radius:18px;box-shadow:0 4px 18px rgba(224,33,138,.08)}
+:root[data-theme="rosa"] .btn.primary,:root[data-theme="rosa"] #fab{background:linear-gradient(135deg,#ff4fb0,#e0218a 55%,#b44bd8);border-color:transparent;box-shadow:0 4px 14px rgba(224,33,138,.32)}
+:root[data-theme="rosa"] h1{color:#c4127a}
+/* Tema Galaxia (estilo Star Wars): espacio negro estrellado, amarillo y brillo de sable de luz */
+:root[data-theme="galaxia"]{
+  --bg:#04050a; --surface:#0c0f17; --surface-2:#141925; --border:#1f2635; --border-2:#2c3548;
+  --text:#ece9d8; --text-2:#b9b6a3; --muted:#7d8094;
+  --accent:#ffe81f; --accent-ink:#0a0a0a; --accent-soft:#2a2608;
+  --pos:#4fd1ff; --neg:#ff4d4d; --warn-bg:#2b1d05; --warn:#ffc04d;
+  --series-1:#ffe81f; --grid:#1a2030; --pos-soft:#0b2733;
+  color-scheme:dark;
+}
+:root[data-theme="galaxia"] body{background-color:#04050a;background-image:
+  radial-gradient(1px 1px at 12% 18%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 72% 9%,#fff9 50%,transparent 51%),
+  radial-gradient(1.5px 1.5px at 38% 62%,#fffa 50%,transparent 51%),radial-gradient(1px 1px at 86% 44%,#fff7 50%,transparent 51%),
+  radial-gradient(1px 1px at 55% 85%,#fff8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 22% 92%,#fff9 50%,transparent 51%),
+  radial-gradient(1px 1px at 93% 76%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 5% 50%,#fff6 50%,transparent 51%);
+  background-size:420px 420px;background-attachment:fixed}
+:root[data-theme="galaxia"] aside{background:rgba(12,15,23,.92)}
+:root[data-theme="galaxia"] .card,:root[data-theme="galaxia"] .kpi{background:rgba(12,15,23,.9)}
+:root[data-theme="galaxia"] h1{color:var(--accent);letter-spacing:.06em;text-transform:uppercase;font-size:20px}
+:root[data-theme="galaxia"] .btn.primary,:root[data-theme="galaxia"] #fab{box-shadow:0 0 6px #ffe81f,0 0 18px rgba(255,232,31,.45)}
+:root[data-theme="galaxia"] nav button.on{box-shadow:inset 3px 0 0 #4fd1ff,0 0 12px rgba(79,209,255,.18);color:var(--accent)}
+:root[data-theme="galaxia"] .chart .bar{filter:drop-shadow(0 0 4px rgba(255,232,31,.55))}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
@@ -150,6 +185,17 @@ select.selcompra{width:100%;max-width:100%;text-overflow:ellipsis}
 .qa-fab:active{transform:scale(.97)}
 .qa-fab:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .qa-fab[hidden],.qa-fondo[hidden],.qa-toast[hidden]{display:none}
+/* aviso de fecha de corte (primeras 3 compras) e info de corte bajo el formulario */
+.aviso-corte{display:flex;gap:10px;align-items:flex-start;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.4}
+.aviso-corte .ic{font-size:18px;line-height:1}
+.aviso-corte small{display:block;opacity:.8;margin-top:2px}
+.corte-info{font-size:12px;color:var(--text-2);margin-top:8px}
+.corte-info b{color:var(--accent)}
+/* ítems automáticos de Gasto mensual (compras con tarjeta) */
+.gm-auto-v{display:inline-block;min-width:108px;text-align:right;padding:7px 9px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--text)}
+tr.pagado .gm-auto-v{color:var(--pos);background:var(--pos-soft);border-radius:8px}
+.gm-auto-s{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.pill.auto{background:var(--accent-soft);color:var(--accent);margin-left:6px;vertical-align:1px;font-size:10px}
 html.qa-on,html.qa-on body{overflow:hidden}
 .qa-fondo{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;animation:qaFade .18s ease}
 .qa-hoja{width:100%;max-width:480px;max-height:92vh;overflow-y:auto;background:var(--surface);border-radius:20px 20px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:qaSube .24s cubic-bezier(.2,.8,.2,1)}
@@ -429,7 +475,8 @@ function load(){
   return JSON.parse(JSON.stringify(SEED));
 }
 function save(){
-  if(SEC.rec){if(SEC.dek){lastSave=new Date();guardarCifrado()}return}
+  if(SEC.rec){if(SEC.dek){syncTC();lastSave=new Date();guardarCifrado()}return}
+  syncTC();
   try{localStorage.setItem(KEY,JSON.stringify(D));lastSave=new Date();saveError=false}
   catch(e){saveError=true}
 }
@@ -464,6 +511,61 @@ const cuotaN=(c,p)=>(+p.slice(0,4)*12+ +p.slice(5))-(+c.inicio.slice(0,4)*12+ +c
 const valorCuotaK=(c,k)=>k===1&&c.primeraCuota!=null?c.primeraCuota:c.valorCuota;
 const valorCuotaPer=(c,p)=>valorCuotaK(c,cuotaN(c,p));
 
+/* ================= compras con tarjeta → Gasto mensual (29-11-2026) =================
+   Pedido del usuario: las compras de Compras SÍ se suman en Gasto mensual, desde D.cfg.tcDesde (por defecto nov-2026,
+   el primer mes sin la facturación anotada a mano). Sin cuotas: en su mes (periodo). En cuotas: cada cuota en su mes.
+   Van en un ítem automático {auto:'tc', tc:<tarjeta>} dentro de la categoría de la tarjeta ("TC BCI" ↔ "BCI");
+   si no existe, se crea "TC <tarjeta>" (autoTC). El ítem no se edita a mano: se recalcula en cada guardado (syncTC). */
+const TC_DESDE_DEF='2026-11';
+const normTC=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/^tc\s+/,'').replace(/[^a-z0-9]/g,'');
+const tcActivo=()=>!(D.cfg&&D.cfg.tcGasto===false);
+const tcDesde=()=>(D.cfg&&D.cfg.tcDesde)||TC_DESDE_DEF;
+// montos por tarjeta y mes del año y, más el detalle (n° de compras sin cuotas y de cuotas) para mostrarlo bajo el ítem
+function tcMontos(y){
+  const R={},C={},desde=tcDesde();
+  const add=(t,per,v,k)=>{if(!per||per.slice(0,4)!==y||per<desde||!v)return;const m=+per.slice(5)-1;
+    (R[t]=R[t]||Array(12).fill(0))[m]+=v;(C[t]=C[t]||Array.from({length:12},()=>({n1:0,nc:0})))[m][k]++};
+  (D.abonosTC||[]).forEach(a=>{if(a.tipo!=='retiro')add(a.tarjeta||'',a.periodo,a.monto,'n1')});
+  ((D.cuotas&&D.cuotas.compras)||[]).forEach(c=>{for(let k=1;k<=c.cuotas;k++)add(c.tarjeta||'',perAdd(c.inicio,k-1),valorCuotaK(c,k),'nc')});
+  return{R,C};
+}
+function syncTC(){
+  if(!D||!D.presupuesto||!D.cuotas)return false;
+  const antes=JSON.stringify(D.presupuesto);
+  Object.keys(D.presupuesto).forEach(y=>{
+    const cats=D.presupuesto[y],R=tcActivo()?tcMontos(y).R:{};
+    const autos=[];cats.forEach(c=>c.items.forEach(i=>{if(i.auto==='tc')autos.push({c,i})}));
+    new Set([...Object.keys(R),...autos.map(x=>x.i.tc)]).forEach(t=>{
+      const v=(R[t]||Array(12).fill(0)).map(x=>x||null),hay=v.some(Boolean);
+      let x=autos.find(a=>a.i.tc===t);
+      if(!x&&hay){
+        let c=t?cats.find(k=>normTC(k.nombre)===normTC(t)):cats.find(k=>k.autoTC==='');
+        if(!c){c={id:nid('c'),nombre:t?'TC '+t:'Compras con tarjeta',autoTC:t,items:[]};cats.push(c)}
+        x={c,i:{id:nid('i'),nombre:t?'Compras con tarjeta':'Sin tarjeta',auto:'tc',tc:t,v}};c.items.push(x.i);
+      }
+      if(!x)return;
+      if(hay)x.i.v=v;
+      else{x.c.items.splice(x.c.items.indexOf(x.i),1);if(x.c.autoTC!=null&&!x.c.items.length)cats.splice(cats.indexOf(x.c),1)}
+    });
+  });
+  return JSON.stringify(D.presupuesto)!==antes;
+}
+// texto bajo el ítem automático: de dónde sale el monto del mes m
+function tcDetalle(it,y,m){const c=(tcMontos(y).C[it.tc]||[])[m];if(!c)return'';
+  return [c.n1?c.n1+(c.n1===1?' compra':' compras'):'',c.nc?c.nc+(c.nc===1?' cuota':' cuotas'):''].filter(Boolean).join(' + ')+' · desde '+vt('compras')}
+/* fecha de corte de cada tarjeta (D.cfg.cortes {tarjeta: día}): una compra hecha después del día de corte se registra el mes siguiente */
+const corteDe=t=>{const c=D.cfg&&D.cfg.cortes&&D.cfg.cortes[t];return c>=1&&c<=31?c:null};
+function mesFact(fecha,t){if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha||''))return curPer();const per=fecha.slice(0,7),c=corteDe(t);return c&&+fecha.slice(8)>c?perAdd(per,1):per}
+function corteTexto(fecha,t){const c=corteDe(t),mes=mesFact(fecha,t);
+  if(!t)return'Elige la tarjeta para calcular el mes según su fecha de corte.';
+  if(!c)return `${esc(t)} no tiene día de corte configurado (Configuración → Tarjetas). Se registra en <b>${perLabel(mes)}</b>.`;
+  return `Corte ${esc(t)}: día ${c}. Compra del ${dateLabel(fecha)} → se registra en <b>${perLabel(mes)}</b>.`}
+const AVISO_CORTE_N=3;
+const avisoCortePend=()=>((D.cfg&&D.cfg.avisoCorteN)||0)<AVISO_CORTE_N;
+function avisoCorteHTML(){if(!avisoCortePend())return'';const n=((D.cfg&&D.cfg.avisoCorteN)||0)+1,sin=D.tarjetas.filter(t=>!corteDe(t));
+  return `<div class="aviso-corte" role="note"><span class="ic" aria-hidden="true">📅</span><div><b>Revisa la fecha de corte de tu tarjeta.</b> Si tu tarjeta corta el día 21, lo que compres después del 21 se registra en el mes siguiente.
+    ${sin.length?`<small>Sin día de corte: ${esc(sin.join(', '))}. Configúralo en Configuración → Tarjetas.</small>`:''}<small>Aviso ${n} de ${AVISO_CORTE_N}</small></div></div>`}
+
 /* ================= migraciones de datos ================= */
 // Se aplican al abrir la app y al cargar un respaldo; cada una revisa si ya se hizo.
 function migrar(o){
@@ -480,6 +582,10 @@ function migrar(o){
     o.abonosV2=true;cambio=true;
   }
   if(migrarResto(o))cambio=true;
+  // 29-11-2026: compras con tarjeta en Gasto mensual (o es siempre D)
+  o.cfg=o.cfg||{};
+  if(!o.cfg.tcDesde){o.cfg.tcDesde=TC_DESDE_DEF;cambio=true}
+  if(o===D&&syncTC())cambio=true;
   return cambio;
 }
 function migrarResto(o){
@@ -699,9 +805,9 @@ function gmItems(c,m,todo,cm){
         <thead><tr><th class="l sticky">Ítem</th>${MC.map((n,i)=>`<th class="${i===cm?'hl':''}">${n}</th>`).join('')}<th>Total</th>${ed?'<th></th>':''}</tr></thead>
         <tbody>${c.items.map(it=>`<tr>
           <td class="l sticky">${gmNombre(it,ed)}</td>
-          ${it.v.map((v,i)=>`<td class="${i===cm?'hl':''}"><input class="cell" type="text" inputmode="numeric" value="${num(v)}" data-ch="cell" data-i="${it.id}" data-m="${i}" data-col="${i}" data-fk="c:${it.id}:${i}"></td>`).join('')}
+          ${it.v.map((v,i)=>`<td class="${i===cm?'hl':''}">${it.auto?`<span class="gm-auto-v" style="min-width:0">${dash(v)}</span>`:`<input class="cell" type="text" inputmode="numeric" value="${num(v)}" data-ch="cell" data-i="${it.id}" data-m="${i}" data-col="${i}" data-fk="c:${it.id}:${i}">`}</td>`).join('')}
           <td class="b">${dash(sum(it.v))}</td>
-          ${ed?`<td><button class="x" data-act="delItem" data-i="${it.id}" title="Eliminar ítem">✕</button></td>`:''}</tr>`).join('')||`<tr><td colspan="15" class="l empty">Sin ítems.</td></tr>`}</tbody>
+          ${ed?`<td>${it.auto?'':`<button class="x" data-act="delItem" data-i="${it.id}" title="Eliminar ítem">✕</button>`}</td>`:''}</tr>`).join('')||`<tr><td colspan="15" class="l empty">Sin ítems.</td></tr>`}</tbody>
         <tfoot><tr><td class="l sticky">Total</td>${tots.map((v,i)=>`<td class="${i===cm?'hl':''}">${dash(v)}</td>`).join('')}<td>${dash(sum(tots))}</td>${ed?'<td></td>':''}</tr></tfoot>
       </table></div>${acc}</div>`;
   }
@@ -709,12 +815,12 @@ function gmItems(c,m,todo,cm){
   const todoPag=e.n?`<div class="gm-todopag"><button class="btn sm${e.ok?'':' gm-pagar'}" data-act="gmPagarTodo">${e.ok?'Desmarcar pagos':'✓ Marcar todo como pagado'}</button></div>`:'';
   return `<div class="gm-items">${barra}${todoPag}<table class="gm2"><tbody>${c.items.map(it=>{const p=itPag(it,m);return `<tr class="${p&&it.v[m]?'pagado':''}">
       <td class="pg">${it.v[m]?`<button class="gm-pg${p?' on':''}" data-act="gmPagar" data-i="${it.id}" aria-pressed="${p}" aria-label="${p?'Pagado':'Marcar como pagado'}: ${esc(it.nombre)}" title="${p?'Pagado (toca para desmarcar)':'Marcar como pagado'}">✓</button>`:''}</td>
-      <td class="l">${gmNombre(it,ed)}</td>
-      <td><input class="cell" type="text" inputmode="numeric" value="${num(it.v[m])}" data-ch="cell" data-i="${it.id}" data-m="${m}" data-col="m" data-fk="c:${it.id}:${m}" placeholder="0" aria-label="${esc(it.nombre)}, ${MESES[m]}"></td>
-      ${ed?`<td class="x-td"><button class="x" data-act="delItem" data-i="${it.id}" title="Eliminar ítem" aria-label="Eliminar ${esc(it.nombre)}">✕</button></td>`:''}</tr>`}).join('')||`<tr><td class="l empty">Sin ítems.</td></tr>`}</tbody></table>${acc}</div>`;
+      <td class="l">${gmNombre(it,ed)}${it.auto&&it.v[m]?`<span class="gm-auto-s">${esc(tcDetalle(it,U.anio,m))}</span>`:''}</td>
+      <td>${it.auto?`<span class="gm-auto-v" title="Se calcula solo desde ${esc(vt('compras'))}">${dash(it.v[m])}</span>`:`<input class="cell" type="text" inputmode="numeric" value="${num(it.v[m])}" data-ch="cell" data-i="${it.id}" data-m="${m}" data-col="m" data-fk="c:${it.id}:${m}" placeholder="0" aria-label="${esc(it.nombre)}, ${MESES[m]}">`}</td>
+      ${ed?`<td class="x-td">${it.auto?'':`<button class="x" data-act="delItem" data-i="${it.id}" title="Eliminar ítem" aria-label="Eliminar ${esc(it.nombre)}">✕</button>`}</td>`:''}</tr>`}).join('')||`<tr><td class="l empty">Sin ítems.</td></tr>`}</tbody></table>${acc}</div>`;
 }
 // nombre del ítem: texto fijo; editable solo en el modo Editar
-const gmNombre=(it,ed)=>ed?`<input class="name" type="text" value="${esc(it.nombre)}" data-ch="itemName" data-i="${it.id}" data-fk="n:${it.id}" aria-label="Nombre del ítem">`:`<span class="gm-n">${esc(it.nombre)}</span>`;
+const gmNombre=(it,ed)=>it.auto?`<span class="gm-n">${esc(it.nombre)}<span class="pill auto" title="Se suma solo desde Compras">auto</span></span>`:ed?`<input class="name" type="text" value="${esc(it.nombre)}" data-ch="itemName" data-i="${it.id}" data-fk="n:${it.id}" aria-label="Nombre del ítem">`:`<span class="gm-n">${esc(it.nombre)}</span>`;
 // mes que se está viendo en Gasto mensual (por defecto, el mes actual)
 function gmMes(){if(U.gmMes==null){const cm=String(new Date().getFullYear())===U.anio?new Date().getMonth():U.mes;U.gmMes=cm}return U.gmMes}
 const curCat=()=>yearCats(U.anio).find(c=>c.id===U.cat);
@@ -734,8 +840,8 @@ function presMes(per){
   // a favor
   if(I.renta!==false&&P.renta&&P.renta.monto&&(!P.renta.desde||per>=P.renta.desde))F.push({n:'Renta mensual',v:P.renta.monto,t:'renta'});
   if(I.ingresos!==false)P.ingresos.filter(x=>x.periodo===per).forEach(x=>F.push({id:x.id,n:x.nombre,v:x.monto,t:'ingreso'}));
-  // 29-11-2026: las compras con tarjeta (con o sin cuotas) y su provisión NUNCA se suman aquí:
-  // el pago de la tarjeta ya se anota completo en Gasto mensual. Compras y Abonos quedan solo como control.
+  // Las compras con tarjeta no se suman por separado aquí: desde el 29-11-2026 entran solas a Gasto mensual
+  // (ítems automáticos, syncTC) y llegan a través de "Gasto registrado". La provisión (Abonos) no se suma.
   // gastos
   if(I.gasto!==false){const g=gastoRegistrado(per);if(g)G.push({n:'Gasto registrado en '+vt('presupuesto'),v:g,t:'gasto'})}
   if(I.plan!==false)P.items.forEach(p=>{const k=cuotaN(p,per);if(k>=1&&k<=p.cuotas)G.push({id:p.id,n:p.nombre,v:planValor(p,k-1),t:'plan',sub:(p.cuotas>1?`cuota ${k} de ${p.cuotas}`:'compra única')+(p.cat?' · '+p.cat:'')})});
@@ -791,7 +897,7 @@ function vPlan(){
     <div class="card"><div class="card-h"><h2>Qué se suma</h2></div>
       ${[['renta','Renta mensual'],['ingresos','Ingresos extra'],['gasto','Gasto registrado en '+vt('presupuesto')],['plan','Gastos planificados']]
         .map(([k,l])=>`<label class="rowgap small" style="padding:5px 0"><input type="checkbox" data-ch="planIncl" data-k="${k}" ${I[k]!==false?'checked':''}> ${esc(l)}</label>`).join('')}
-      <div class="note">Las compras con tarjeta (con o sin cuotas) no se suman aquí: el pago de la tarjeta ya va completo en ${esc(vt('presupuesto'))}. Para ver qué compraste y cuánto provisionar, usa ${esc(vt('compras'))} y ${esc(vt('abonos'))}.</div>
+      <div class="note">Las compras con tarjeta (con o sin cuotas) se suman a través de ${esc(vt('presupuesto'))}: cada compra registrada en ${esc(vt('compras'))} aparece sola en la categoría de su tarjeta${tcActivo()?` desde ${perLabel(tcDesde())}`:' (desactivado en Configuración)'}.</div>
     </div>
   </div>
   <div class="card"><div class="card-h"><h2>${e?'Editar gasto planificado':'Planificar un gasto'}</h2></div>
@@ -863,16 +969,24 @@ function vCompras(){
   const nc=ec?ec.cuotas:e1?1:(U.compCuotas||1);
   const cp=curPer(),mesAct=mesSinCuotas(cp);
   const cs=D.cuotas.compras.map(c=>({c,i:compraInfo(c)})),activas=cs.filter(x=>!x.i.terminada);
+  // compras en cuotas hechas en el mes actual (mismo cuadro que el de sin cuotas) y cuotas que se pagan este mes
+  const perCompraC=c=>c.periodo||perAdd(c.inicio,-1);
+  const cuMes=D.cuotas.compras.filter(c=>perCompraC(c)===cp),cuotasDelMes=sum(D.cuotas.compras.filter(c=>cuotaEnPer(c,cp)),c=>valorCuotaPer(c,cp));
+  const tcIni=e1?e1.tarjeta:ec?ec.tarjeta:(D.tarjetas.includes(U.abTC)?U.abTC:(D.tarjetas[0]||''));
+  const fIni=ee?(ee.fecha||''):today();
+  const pIni=e1?e1.periodo:ec?(ec.periodo||(ini&&ini.periodo)||ec.inicio):mesFact(fIni,tcIni);
   const form=`<div class="card"><div class="card-h"><h2>${ee?'Editar compra':'Registrar compra'}</h2></div>
+    ${ee?'':avisoCorteHTML()}
     <form data-form="compra2" class="formrow">
-      <label>Mes<input type="month" name="periodo" value="${e1?e1.periodo:ec?(ec.periodo||(ini&&ini.periodo)||ec.inicio):(U.abPer||cp)}" required></label>
-      <label>${esc(etqTC())}<select name="tarjeta"><option value="">—</option>${opcTarjetas(e1?e1.tarjeta:ec?ec.tarjeta:(U.abTC||D.tarjetas[0]))}</select></label>
+      <label>Fecha<input type="date" name="fecha" value="${fIni}"></label>
+      <label>Se registra en<input type="month" name="periodo" value="${pIni}" required></label>
+      <label>${esc(etqTC())}<select name="tarjeta"><option value="">—</option>${opcTarjetas(tcIni)}</select></label>
       <label style="flex:1;min-width:160px">Descripción<input type="text" name="motivo" list="motivos" value="${esc(e1?e1.motivo:ec?ec.item:'')}" data-fk="comp-motivo" required></label>
       <label>Monto total<input type="text" inputmode="numeric" class="num" name="monto" value="${e1?num(e1.monto):ec?num(ec.montoCompra):''}" style="width:120px" required></label>
       <label>Cuotas<input type="number" name="cuotas" min="${ec?2:1}" max="72" value="${nc}" style="width:70px" ${e1?'disabled':''} required></label>
       <label>Abono${abs.length>1?' inicial':''}<input type="text" inputmode="numeric" class="num" name="abono" value="${ini?num(ini.monto):''}" placeholder="0" style="width:110px"></label>
       <span class="solo-cuotas formrow" style="${nc>1?'':'display:none'}">
-        <label>Primera cuota<input type="month" name="inicio" value="${ec?ec.inicio:perAdd(cp,1)}"></label>
+        <label>Primera cuota<input type="month" name="inicio" value="${ec?ec.inicio:pIni}"></label>
         <label>Valor cuota<input type="text" inputmode="numeric" class="num" name="valorCuota" value="${ec?num(ec.valorCuota):''}" placeholder="auto" style="width:100px"></label>
         <label>Valor 1ª cuota<input type="text" inputmode="numeric" class="num" name="primeraCuota" value="${ec&&ec.primeraCuota!=null?num(ec.primeraCuota):''}" placeholder="igual" style="width:100px"></label>
       </span>
@@ -880,8 +994,9 @@ function vCompras(){
       ${ee?'<button class="btn" type="button" data-act="compCancel">Cancelar</button>':''}
     </form>
     <datalist id="motivos">${motivos.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+    <div class="corte-info" data-corte>${fIni?corteTexto(fIni,tcIni):''}</div>
     <div class="note">${ee?(abs.length>1?`Esta compra tiene ${abs.length} abonos: aquí cambias solo el primero; los demás se editan en ${esc(vt('abonos'))}.`:`El abono se actualiza también en ${esc(vt('abonos'))}.`)
-      :`Con <b>1 cuota</b> es una compra sin cuotas. El <b>abono</b> es lo que apartas ahora en ${esc(cuenta())} para pagarla: queda registrado y conectado en ${esc(vt('abonos'))}.`}</div>
+      :`Con <b>1 cuota</b> es una compra sin cuotas. El <b>abono</b> es lo que apartas ahora en ${esc(cuenta())} para pagarla: queda registrado y conectado en ${esc(vt('abonos'))}.${tcActivo()?` La compra se suma sola en ${esc(vt('presupuesto'))} (sin cuotas en el mes en que se registra; en cuotas, cada cuota en su mes).`:''}`}</div>
   </div>`;
   let lista;
   if(tab==='uno'){
@@ -912,6 +1027,7 @@ function vCompras(){
   }
   return `<div class="kpis">
     ${kpi('Compras sin cuotas · '+perLabel(cp),money(mesAct.comprado),mesAct.cs.length+' compras')}
+    ${kpi('Compras en cuotas · '+perLabel(cp),money(sum(cuMes,c=>c.montoCompra)),cuMes.length+(cuMes.length===1?' compra':' compras')+' · cuotas del mes '+money(cuotasDelMes))}
     ${kpi('Compras en cuotas activas',String(activas.length),'deuda restante '+money(sum(activas,x=>x.i.deuda)))}
     ${kpi('Falta abonar',money(mesAct.falta+sum(cs,x=>x.i.falta)),'compras aún no provisionadas')}
   </div>
@@ -1092,9 +1208,9 @@ const TKEY='presupuesto_tema';
 function temaActual(){try{return localStorage.getItem(TKEY)||'auto'}catch(e){return 'auto'}}
 function aplicarTema(t){
   try{if(t==='auto')localStorage.removeItem(TKEY);else localStorage.setItem(TKEY,t)}catch(e){}
-  const r=document.documentElement;if(t==='claro')r.dataset.theme='light';else if(t==='oscuro')r.dataset.theme='dark';else delete r.dataset.theme;
+  const r=document.documentElement,mapa={claro:'light',oscuro:'dark',rosa:'rosa',galaxia:'galaxia'};if(mapa[t])r.dataset.theme=mapa[t];else delete r.dataset.theme;
   const osc=t==='oscuro'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=osc?'#1a1a19':'#2a78d6';
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='rosa'?'#e0218a':t==='galaxia'?'#04050a':osc?'#1a1a19':'#2a78d6';
 }
 aplicarTema(temaActual());
 
@@ -1110,8 +1226,8 @@ function vConfig(){
     <div class="note">La app te saluda con este nombre al entrar.</div>
   </div>
   <div class="card"><div class="card-h"><h2>Apariencia</h2></div>
-    <div class="chips" style="margin:0">${[['auto','Automático'],['claro','Claro'],['oscuro','Oscuro']].map(([k,l])=>`<button class="chip ${tm===k?'on':''}" data-act="tema" data-t="${k}">${l}</button>`).join('')}</div>
-    <div class="note">Automático usa el modo claro u oscuro de tu celular.</div>
+    <div class="chips" style="margin:0">${[['auto','Automático'],['claro','Claro'],['oscuro','Oscuro'],['rosa','💗 Rosa'],['galaxia','✦ Galaxia']].map(([k,l])=>`<button class="chip ${tm===k?'on':''}" data-act="tema" data-t="${k}">${l}</button>`).join('')}</div>
+    <div class="note">Automático usa el modo claro u oscuro de tu celular. <b>Rosa</b>: estilo K-pop / Barbie. <b>Galaxia</b>: estilo Star Wars, fondo estrellado y amarillo.</div>
   </div>
   <div class="card"><div class="card-h"><h2>Seguridad</h2></div>${vSeguridad()}</div>
   <div class="card"><div class="card-h"><h2>Secciones</h2></div>
@@ -1129,11 +1245,18 @@ function vConfig(){
   </div>
   <div class="card"><div class="card-h"><h2>Tarjetas de ${esc(vt('compras'))}</h2></div>
     <label class="formrow" style="margin-bottom:12px"><span class="small muted">Nombre de la columna</span><input type="text" value="${esc(etqTC())}" data-ch="cfgEtqTC" data-fk="cfg-etq" placeholder="Tarjeta"></label>
-    <table><thead><tr><th class="l">${esc(etqTC())}</th><th>Registros</th><th></th></tr></thead><tbody>
-    ${D.tarjetas.map((t,i)=>`<tr><td class="l"><input class="name" type="text" value="${esc(t)}" data-ch="tcName" data-i="${i}" data-fk="tc:${i}"></td><td class="muted">${usos(t)}</td>
-      <td><button class="x" data-act="tcMove" data-i="${i}" data-d="-1" title="Subir">↑</button><button class="x" data-act="tcDel" data-i="${i}" title="Quitar">✕</button></td></tr>`).join('')||'<tr><td colspan="3" class="l empty">Sin opciones.</td></tr>'}
+    <table style="table-layout:fixed"><thead><tr><th class="l">${esc(etqTC())}</th><th style="width:64px;white-space:normal;line-height:1.2">Día de corte</th><th style="width:44px">Reg.</th><th style="width:58px"></th></tr></thead><tbody>
+    ${D.tarjetas.map((t,i)=>`<tr><td class="l"><input class="name" type="text" value="${esc(t)}" data-ch="tcName" data-i="${i}" data-fk="tc:${i}" style="width:100%"></td>
+      <td><input class="num" type="number" min="1" max="31" inputmode="numeric" value="${corteDe(t)||''}" placeholder="—" data-ch="tcCorte" data-t="${esc(t)}" data-fk="tcc:${i}" style="width:54px;padding:6px" aria-label="Día de corte de ${esc(t)}"></td><td class="muted">${usos(t)}</td>
+      <td><button class="x" data-act="tcMove" data-i="${i}" data-d="-1" title="Subir">↑</button><button class="x" data-act="tcDel" data-i="${i}" title="Quitar">✕</button></td></tr>`).join('')||'<tr><td colspan="4" class="l empty">Sin opciones.</td></tr>'}
     </tbody></table>
     <div class="rowgap" style="margin-top:10px"><button class="btn" data-act="tcAdd">+ Agregar</button><span class="small muted">Al renombrar, los registros antiguos se actualizan.</span></div>
+    <div class="note">Con <b>día de corte</b> 21, una compra hecha el 22 o después se registra en el mes siguiente. Al registrar una compra, la app propone el mes según la fecha y la tarjeta.</div>
+    <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:12px">
+      <label class="rowgap small"><input type="checkbox" data-ch="tcGasto" ${tcActivo()?'checked':''}> Sumar las compras en ${esc(vt('presupuesto'))}</label>
+      <label class="rowgap small" style="margin-top:8px">Desde <input type="month" value="${tcDesde()}" data-ch="tcDesde" ${tcActivo()?'':'disabled'}></label>
+      <div class="note">Cada compra entra sola en la categoría de su tarjeta (por ejemplo "TC BCI"): sin cuotas en su mes y en cuotas, cada cuota en su mes. Los meses anteriores a "Desde" no se tocan, así no se duplica lo que anotaste a mano.</div>
+    </div>
   </div>
   <div class="card"><div class="card-h"><h2>Aportantes de ${esc(vt('vacaciones'))}</h2></div>
     <table><tbody>
@@ -1143,7 +1266,7 @@ function vConfig(){
   </div>
   <div class="card"><div class="card-h"><h2>Categorías de ${esc(vt('presupuesto'))}</h2><select data-ch="anio">${yearOpts()}</select></div>
     <table><tbody>
-    ${cats.map((c,i)=>`<tr><td class="l"><input class="name" type="text" value="${esc(c.nombre)}" data-ch="cfgCatName" data-c="${c.id}" data-fk="cc:${c.id}"></td><td class="muted small">${c.items.length} ítems</td>
+    ${cats.map((c,i)=>`<tr><td class="l"><input class="name" type="text" value="${esc(c.nombre)}" data-ch="cfgCatName" data-c="${c.id}" data-fk="cc:${c.id}" style="width:100%;min-width:0"></td><td class="muted small">${c.items.length} ítems</td>
       <td><button class="x" data-act="cfgCatMove" data-c="${c.id}" data-d="-1" title="Subir">↑</button><button class="x" data-act="cfgCatMove" data-c="${c.id}" data-d="1" title="Bajar">↓</button><button class="x" data-act="cfgCatDel" data-c="${c.id}" title="Eliminar">✕</button></td></tr>`).join('')||'<tr><td class="l empty">Sin categorías.</td></tr>'}
     </tbody></table>
     <div class="rowgap" style="margin-top:10px"><button class="btn" data-act="cfgCatAdd">+ Categoría</button><span class="small muted">Los ítems de cada categoría se editan en ${esc(vt('presupuesto'))}.</span></div>
@@ -1164,11 +1287,11 @@ const ACT={
   addItem:()=>{const c=curCat();const it={id:nid('i'),nombre:'Nuevo ítem',v:Array(12).fill(null)};c.items.push(it);U._focus='n:'+it.id;save();render()},
   delItem:d=>{const c=curCat();const it=c.items.find(x=>x.id===d.i);if(sum(it.v.map(Math.abs))&&!confirm(`¿Eliminar "${it.nombre}" y sus montos?`))return;c.items.splice(c.items.indexOf(it),1);commit()},
   newYear:()=>{const ys=years();const n=ask('Año a crear:',String(+ys[ys.length-1]+1));if(!n||!/^\d{4}$/.test(n))return;if(D.presupuesto[n]){alert('Ese año ya existe');return}
-    const base=yearCats(U.anio);D.presupuesto[n]=base.map(c=>({id:nid('c'),nombre:c.nombre,items:c.items.map(i=>({id:nid('i'),nombre:i.nombre,v:Array(12).fill(null)}))}));U.anio=n;U.cat=null;commit()},
+    const base=yearCats(U.anio);D.presupuesto[n]=base.map(c=>Object.assign({id:nid('c'),nombre:c.nombre,items:c.items.map(i=>Object.assign({id:nid('i'),nombre:i.nombre,v:Array(12).fill(null)},i.auto?{auto:i.auto,tc:i.tc}:{}))},c.autoTC!=null?{autoTC:c.autoTC}:{}));U.anio=n;U.cat=null;commit()},
   copyMonth:()=>{const f=+document.getElementById('cpFrom').value,t=+document.getElementById('cpTo').value,all=document.getElementById('cpAll').checked;if(f===t)return;
     const cats=all?yearCats(U.anio):[curCat()];const has=cats.some(c=>c.items.some(i=>i.v[t]));
     if(has&&!confirm(`${MESES[t]} ya tiene montos. ¿Reemplazarlos con los de ${MESES[f]}?`))return;
-    cats.forEach(c=>c.items.forEach(i=>{i.v[t]=i.v[f]}));commit()},
+    cats.forEach(c=>c.items.forEach(i=>{if(!i.auto)i.v[t]=i.v[f]}));commit()},
   abEdit:d=>{U.abEdit=d.id;render();document.querySelector('form[data-form="abono"]').scrollIntoView({behavior:'smooth',block:'center'})},
   abCancel:()=>{U.abEdit=null;render()},
   abDel:d=>{const a=D.abonosTC.find(x=>x.id===d.id);if(!confirm(`¿Eliminar "${a.motivo}" por ${money(a.monto)}?`))return;D.abonosTC.splice(D.abonosTC.indexOf(a),1);if(U.abEdit===d.id)U.abEdit=null;commit()},
@@ -1218,7 +1341,7 @@ function badNum(t,old){alert('Monto no válido. Usa solo números (ej. 15000) o 
 const CH={
   anio:t=>{U.anio=t.value;U.cat=null;render()},
   mes:t=>{U.mes=+t.value;render()},
-  cell:t=>{const it=findItem(t.dataset.i),m=+t.dataset.m,v=parseNum(t.value);if(Number.isNaN(v))return badNum(t,it.v[m]);it.v[m]=v;commit()},
+  cell:t=>{const it=findItem(t.dataset.i),m=+t.dataset.m,v=parseNum(t.value);if(!it||it.auto)return;if(Number.isNaN(v))return badNum(t,it.v[m]);it.v[m]=v;commit()},
   itemName:t=>{const it=findItem(t.dataset.i);it.nombre=t.value.trim()||it.nombre;commit()},
   filtroTC:t=>{U.filtroTC=t.value;render()},
   cuotasPer:t=>{U.cuotasPer=t.value||null;render()},
@@ -1615,7 +1738,7 @@ Object.assign(ACT,{
   gmCopiar:()=>{const m=gmMes();if(m<1)return;const cats=yearCats(U.anio);
     const has=cats.some(c=>c.items.some(i=>i.v[m]));
     if(!confirm(has?`${MESES[m]} ya tiene montos. ¿Reemplazarlos con los de ${MESES[m-1]} en todas las categorías?`:`¿Copiar los montos de ${MESES[m-1]} a ${MESES[m]} en todas las categorías?`))return;
-    cats.forEach(c=>c.items.forEach(i=>{i.v[m]=i.v[m-1]}));commit()},
+    cats.forEach(c=>c.items.forEach(i=>{if(!i.auto)i.v[m]=i.v[m-1]}));commit()}, // las compras con tarjeta (auto) no se copian: salen de Compras
   gmMes:d=>{const m=gmMes()+ +d.d;if(m<0||m>11)return;U.gmMes=m;render()},
   planSel:d=>{U.planPer=d.p;render()},
   tema:d=>{aplicarTema(d.t);render()},
@@ -1640,10 +1763,11 @@ Object.assign(FORM,{
     const mto=parseNum(d.monto);if(!mto||Number.isNaN(mto)||mto<0){alert('Monto no válido');return}
     const ab=parseNum(d.abono);if(Number.isNaN(ab)||(ab!=null&&ab<0)){alert('Abono no válido');return}
     const n=ed?(ed.t==='uno'?1:Math.max(2,parseInt(d.cuotas,10)||2)):Math.max(1,parseInt(d.cuotas,10)||1);
-    const motivo=d.motivo.trim(),per=d.periodo;let id;
+    const motivo=d.motivo.trim(),per=d.periodo,fecha=/^\d{4}-\d{2}-\d{2}$/.test(d.fecha||'')?d.fecha:null;let id,inicio=null;
+    const conFecha=o=>{if(fecha)o.fecha=fecha;else delete o.fecha;return o};
     if(n===1){
-      if(ed){const a=compra1(ed.id);Object.assign(a,{periodo:per,tarjeta:d.tarjeta,motivo,monto:mto});id=a.id}
-      else{id=nid('a');D.abonosTC.push({id,periodo:per,tipo:'compra',tarjeta:d.tarjeta,motivo,monto:mto});U.open['cp-'+per]=true;U.compTab='uno'}
+      if(ed){const a=compra1(ed.id);conFecha(Object.assign(a,{periodo:per,tarjeta:d.tarjeta,motivo,monto:mto}));id=a.id}
+      else{id=nid('a');D.abonosTC.push(conFecha({id,periodo:per,tipo:'compra',tarjeta:d.tarjeta,motivo,monto:mto}));U.open['cp-'+per]=true;U.compTab='uno'}
     }else{
       let pc=parseNum(d.primeraCuota);if(Number.isNaN(pc)){alert('Valor de la 1ª cuota no válido');return}
       let vc=parseNum(d.valorCuota);if(Number.isNaN(vc)){alert('Valor cuota no válido');return}
@@ -1651,15 +1775,21 @@ Object.assign(FORM,{
         if(pc!=null)vc=Math.round((mto-pc)/(n-1));
         else{vc=Math.floor(mto/n);if(vc*n!==mto)pc=mto-vc*(n-1)} // la 1ª cuota absorbe el redondeo: las cuotas suman exacto el monto
       }
-      const o={item:motivo,tarjeta:d.tarjeta,periodo:per,inicio:d.inicio||perAdd(per,1),cuotas:n,montoCompra:mto,valorCuota:vc};
-      if(ed){const c=compraC(ed.id);Object.assign(c,o);if(pc!=null)c.primeraCuota=pc;else delete c.primeraCuota;id=c.id}
-      else{id=nid('q');const c=Object.assign({id},o);if(pc!=null)c.primeraCuota=pc;D.cuotas.compras.push(c);U.compTab='cuotas'}
+      // 29-11-2026: el mes de registro ya considera la fecha de corte, así que la 1ª cuota va en ese mismo mes (antes: mes siguiente)
+      const o={item:motivo,tarjeta:d.tarjeta,periodo:per,inicio:d.inicio||per,cuotas:n,montoCompra:mto,valorCuota:vc};inicio=o.inicio;
+      if(ed){const c=compraC(ed.id);conFecha(Object.assign(c,o));if(pc!=null)c.primeraCuota=pc;else delete c.primeraCuota;id=c.id}
+      else{id=nid('q');const c=conFecha(Object.assign({id},o));if(pc!=null)c.primeraCuota=pc;D.cuotas.compras.push(c);U.compTab='cuotas'}
     }
     // abono conectado: es el primer abono de la compra
     const m0=movsDe(id).find(m=>m.tipo==='abono');
     if(ab){if(m0)m0.monto=ab;else D.cuotas.movs.push(Object.assign({id:nid('b'),periodo:per,compraId:id,tipo:'abono',monto:ab,nota:'Abono al comprar'},n===1?{uno:true}:{}))}
     else if(m0&&ed)D.cuotas.movs.splice(D.cuotas.movs.indexOf(m0),1);
-    if(!ed){U.abPer=per;U.abTC=d.tarjeta;U._focus='comp-motivo'}
+    // aviso de fecha de corte: se muestra en las primeras 3 compras registradas desde esta versión
+    let aviso='';
+    if(!ed){U.abPer=per;U.abTC=d.tarjeta;U._focus='comp-motivo';
+      if(avisoCortePend()){D.cfg=D.cfg||{};D.cfg.avisoCorteN=(D.cfg.avisoCorteN||0)+1;aviso=' Revisa que el mes calce con la fecha de corte de tu tarjeta.'}}
+    const dest=tcActivo()&&(n===1?per:inicio)>=tcDesde()?(n===1?` · se suma en ${vt('presupuesto')} de ${perLabel(per)}`:` · 1ª cuota en ${vt('presupuesto')} de ${perLabel(inicio)}`):` · registrada en ${perLabel(per)}`;
+    toast(`${ed?'Compra actualizada':'Compra agregada'}: ${motivo} · ${money(mto)}${n>1?` en ${n} cuotas`:''}${d.tarjeta?' · '+d.tarjeta:''}${dest}.${aviso}`);
     U.compEdit=null;U.compCuotas=null;commit()},
   abono2:f=>{const d=Object.fromEntries(new FormData(f)),v=parseNum(d.monto);if(!v||Number.isNaN(v)||v<0){alert('Monto no válido');return}
     if(!d.compraId){alert('Elige la compra a la que corresponde el abono.');return}
@@ -1693,6 +1823,15 @@ Object.assign(CH,{abPer2:t=>{U.abPer2=t.value||null;render()},
   abSel:t=>{const o=t.selectedOptions[0],m=t.form&&t.form.elements.monto;if(o&&m&&o.dataset.falta&&!m.value)m.value=num(+o.dataset.falta)}});
 // en el formulario de compra, los campos de cuotas aparecen solo si hay más de 1 cuota
 document.addEventListener('input',e=>{const t=e.target;if(t.name==='cuotas'&&t.form&&t.form.dataset.form==='compra2'){const s=t.form.querySelector('.solo-cuotas');if(s)s.style.display=(+t.value>1)?'':'none';U.compCuotas=+t.value||1}});
+// fecha de corte: al cambiar la fecha o la tarjeta, se propone el mes (y la 1ª cuota en ese mismo mes) y se explica el cálculo
+function corteActualizar(f){
+  const E=f.elements,fecha=E.fecha&&E.fecha.value,tc=(f.querySelector('input[name="tarjeta"]:checked')||E.tarjeta||{}).value||'';
+  const info=f.closest('.card,.qa-hoja').querySelector('[data-corte]');
+  if(!fecha){if(info)info.innerHTML='';return}
+  const mes=mesFact(fecha,tc);if(E.periodo)E.periodo.value=mes;if(E.inicio)E.inicio.value=mes; // la 1ª cuota va en el mismo estado de cuenta
+  if(info)info.innerHTML=corteTexto(fecha,tc);
+}
+document.addEventListener('change',e=>{const t=e.target,f=t.form;if(!f||!['compra2','rapida'].includes(f.dataset.form))return;if(t.name==='fecha'||t.name==='tarjeta')corteActualizar(f)});
 
 /* ================= nombre, respaldo diario y detalles desplegables ================= */
 Object.assign(FORM,{nombre:f=>{const n=f.elements.nombre.value.trim();if(!n)return;guardarNombre(n);commit()}});
@@ -1722,7 +1861,12 @@ Object.assign(CH,{
   cfgEtqTC:t=>{D.cfg=D.cfg||{};const v=t.value.trim();if(v&&v!=='Tarjeta')D.cfg.etqTarjeta=v;else delete D.cfg.etqTarjeta;commit()},
   tcName:t=>{const i=+t.dataset.i,old=D.tarjetas[i],n=t.value.trim();if(!n||n===old){t.value=old;return}
     if(D.tarjetas.includes(n)){alert('Ya existe una opción con ese nombre.');t.value=old;return}
-    D.tarjetas[i]=n;D.abonosTC.forEach(a=>{if(a.tarjeta===old)a.tarjeta=n});D.cuotas.compras.forEach(c=>{if(c.tarjeta===old)c.tarjeta=n});if(U.abTC===old)U.abTC=n;if(U.filtroTC===old)U.filtroTC=n;commit()},
+    D.tarjetas[i]=n;D.abonosTC.forEach(a=>{if(a.tarjeta===old)a.tarjeta=n});D.cuotas.compras.forEach(c=>{if(c.tarjeta===old)c.tarjeta=n});
+    Object.values(D.presupuesto).forEach(cs=>cs.forEach(c=>{if(c.autoTC===old)c.autoTC=n;c.items.forEach(it=>{if(it.auto==='tc'&&it.tc===old)it.tc=n})}));
+    if(D.cfg&&D.cfg.cortes&&D.cfg.cortes[old]!=null){D.cfg.cortes[n]=D.cfg.cortes[old];delete D.cfg.cortes[old]}if(U.abTC===old)U.abTC=n;if(U.filtroTC===old)U.filtroTC=n;commit()},
+  tcCorte:t=>{D.cfg=D.cfg||{};const c=D.cfg.cortes=D.cfg.cortes||{},v=parseInt(t.value,10);if(v>=1&&v<=31)c[t.dataset.t]=v;else{delete c[t.dataset.t];t.value=''}commit()},
+  tcGasto:t=>{D.cfg=D.cfg||{};if(t.checked)delete D.cfg.tcGasto;else D.cfg.tcGasto=false;commit()},
+  tcDesde:t=>{if(!/^\d{4}-\d{2}$/.test(t.value))return;D.cfg=D.cfg||{};D.cfg.tcDesde=t.value;commit()},
   cfgCatName:t=>{const c=yearCats(U.anio).find(x=>x.id===t.dataset.c);const n=t.value.trim();if(n)c.nombre=n;else t.value=c.nombre;commit()},
 });
 Object.assign(ACT,{
@@ -1756,14 +1900,17 @@ function qaAbrir(){
   const motivos=[...new Set(D.abonosTC.map(a=>a.motivo).concat(D.cuotas.compras.map(c=>c.item)))].filter(Boolean).sort();
   el.innerHTML=`<div class="qa-hoja" role="dialog" aria-modal="true" aria-labelledby="qaT"><div class="qa-asa"></div>
     <div class="qa-h"><h2 id="qaT">Nueva compra con tarjeta</h2><button type="button" class="x" data-qa="cerrar" aria-label="Cerrar">✕</button></div>
+    ${avisoCorteHTML()}
     <form data-form="rapida" novalidate>
       <label class="qa-campo"><span>Monto total</span><input class="qa-monto" name="monto" type="text" inputmode="numeric" placeholder="$0" autocomplete="off"></label>
       <label class="qa-campo"><span>Descripción</span><input name="motivo" type="text" list="qaMotivos" placeholder="Supermercado, farmacia…" autocomplete="off"></label>
       <datalist id="qaMotivos">${motivos.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
       ${D.tarjetas.length?`<div class="qa-campo"><span>${esc(etqTC())}</span><div class="qa-chips">${D.tarjetas.map(t=>`<label><input type="radio" name="tarjeta" value="${esc(t)}" ${t===tcSel?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div></div>`:'<input type="hidden" name="tarjeta" value="">'}
       <div class="qa-campo"><span>Cuotas</span><div class="qa-chips">${[[1,'Sin cuotas'],[3,'3'],[6,'6'],[12,'12']].map(([v,l])=>`<label><input type="radio" name="cq" value="${v}" ${v===1?'checked':''}><span>${l}</span></label>`).join('')}<input class="qa-otra" name="cqOtra" type="number" min="2" max="72" inputmode="numeric" placeholder="Otra" aria-label="Otra cantidad de cuotas"></div></div>
-      <div class="qa-dos"><label class="qa-campo"><span>Mes de la compra</span><input name="periodo" type="month" value="${curPer()}"></label>
-        <label class="qa-campo"><span>Abono ahora (opcional)</span><input name="abono" type="text" inputmode="numeric" class="num" placeholder="0" autocomplete="off"></label></div>
+      <div class="qa-dos"><label class="qa-campo"><span>Fecha de la compra</span><input name="fecha" type="date" value="${today()}"></label>
+        <label class="qa-campo"><span>Se registra en</span><input name="periodo" type="month" value="${mesFact(today(),tcSel)}"></label></div>
+      <div class="corte-info" data-corte style="margin:-4px 0 12px">${corteTexto(today(),tcSel)}</div>
+      <label class="qa-campo"><span>Abono ahora (opcional)</span><input name="abono" type="text" inputmode="numeric" class="num" placeholder="0" autocomplete="off"></label>
       <input type="hidden" name="cuotas" value="1">
       <div class="qa-err" role="alert"></div>
       <button class="btn primary qa-btn" type="submit">Agregar compra</button>
@@ -1782,9 +1929,8 @@ FORM.rapida=f=>{
   const ab=parseNum(E.abono.value);if(Number.isNaN(ab)||(ab!=null&&ab<0))return mal('El abono no es válido.',E.abono);
   if(!/^\d{4}-\d{2}$/.test(E.periodo.value))E.periodo.value=curPer();
   E.cuotas.value=n;
-  const tc=(f.querySelector('input[name="tarjeta"]:checked')||E.tarjeta||{}).value||'';
-  U.compEdit=null;FORM.compra2(f);
-  qaCerrar();toast(`Compra agregada: ${motivo} · ${money(mto)}${n>1?` en ${n} cuotas`:''}${tc?' · '+tc:''}`);
+  U.compEdit=null;FORM.compra2(f); // FORM.compra2 avisa con toast (incluye el mes en que se suma)
+  qaCerrar();
 };
 {const qa=document.getElementById('qa');
   document.getElementById('fab').addEventListener('click',qaAbrir);
