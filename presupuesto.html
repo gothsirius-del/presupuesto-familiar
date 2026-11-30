@@ -201,6 +201,10 @@ select.selcompra{width:100%;max-width:100%;text-overflow:ellipsis}
 .pick label .f{flex:none;color:var(--neg);font-variant-numeric:tabular-nums;font-size:12px}
 .pick label:has(input:checked){background:var(--accent-soft)}
 .pick .vacia{padding:10px;color:var(--muted);font-size:12.5px}
+/* Gasto mensual: botón para traer el monto del mes anterior a un ítem vacío */
+.gm-ant{all:unset;display:block;width:max-content;margin-top:2px;font-size:11.5px;color:var(--accent);cursor:pointer;padding:1px 0;font-variant-numeric:tabular-nums}
+.gm-ant:hover{text-decoration:underline}
+.gm-ant:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .pick-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .pick-h .btn{padding:2px 9px;font-size:11.5px}
 .pick-sum{margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--accent-soft);color:var(--text);font-size:12.5px;display:flex;justify-content:space-between;gap:8px}
@@ -583,11 +587,30 @@ const tcDesde=()=>(D.cfg&&D.cfg.tcDesde)||TC_DESDE_DEF;
 function tcMontos(y){
   const R={},C={},desde=tcDesde();
   const add=(t,per,v,k)=>{if(!per||per.slice(0,4)!==y||per<desde||!v)return;const m=+per.slice(5)-1;
-    (R[t]=R[t]||Array(12).fill(0))[m]+=v;(C[t]=C[t]||Array.from({length:12},()=>({n1:0,nc:0})))[m][k]++};
+    (R[t]=R[t]||Array(12).fill(0))[m]+=v;(C[t]=C[t]||Array.from({length:12},()=>({n1:0,nc:0,ns:0})))[m][k]++};
   (D.abonosTC||[]).forEach(a=>{if(a.tipo!=='retiro')add(a.tarjeta||'',a.periodo,a.monto,'n1')});
   ((D.cuotas&&D.cuotas.compras)||[]).forEach(c=>{for(let k=1;k<=c.cuotas;k++)add(c.tarjeta||'',perAdd(c.inicio,k-1),valorCuotaK(c,k),'nc')});
+  // suscripciones: el mismo monto cada mes desde `desde` hasta `hasta` (o hasta diciembre si sigue activa)
+  (D.subs||[]).forEach(s=>{if(!/^\d{4}-\d{2}$/.test(s.desde||''))return;const fin=s.hasta&&s.hasta<y+'-12'?s.hasta:y+'-12';
+    for(let p=s.desde>y+'-01'?s.desde:y+'-01';p<=fin;p=perAdd(p,1))add(s.tarjeta||'',p,s.monto,'ns')});
   return{R,C};
 }
+/* ================= suscripciones (30-11-2026) =================
+   D.subs: [{id,nombre,tarjeta,monto,desde:'AAAA-MM',hasta:'AAAA-MM'|null}]. Cobro mensual fijo (Netflix, Spotify…) que se
+   registra una vez y se suma cada mes en Gasto mensual, junto a las compras de su tarjeta (syncTC), hasta que se cancela:
+   `hasta` = último mes cobrado (null = activa). No pasan por Abonos. */
+const SUBS=()=>D.subs||(D.subs=[]);
+const subActiva=(s,p)=>p>=s.desde&&(!s.hasta||p<=s.hasta);
+// guarda una suscripción nueva (o la que se edita); devuelve un texto de error o null. La usan Compras y la hoja "+ Compra".
+function subGuardar({nombre,tarjeta,monto,desde},editId){
+  nombre=String(nombre||'').trim();if(!nombre)return 'Escribe el nombre del servicio.';
+  if(!/^\d{4}-\d{2}$/.test(desde||''))return 'Elige el mes del primer cobro.';
+  const o={nombre,tarjeta:tarjeta||'',monto,desde};
+  if(editId){const s=SUBS().find(x=>x.id===editId);Object.assign(s,o);if(s.hasta&&s.hasta<s.desde)s.hasta=s.desde;U.subEdit=null;toast(`Suscripción actualizada: ${nombre}.`)}
+  else{SUBS().push(Object.assign({id:nid('s')},o,{hasta:null}));if(o.tarjeta)U.abTC=o.tarjeta;U.compTab='subs';
+    toast(`Suscripción agregada: ${nombre} · ${money(monto)} al mes desde ${perLabel(desde)}${tcActivo()?` · se suma cada mes en ${vt('presupuesto')}`:''}.`)}
+  commit();return null}
+const SUB_SUGERIDAS=['Netflix','Spotify','Disney+','HBO Max','Amazon Prime Video','YouTube Premium','Apple Music','iCloud','Google One','Paramount+','Microsoft 365','ChatGPT','Claude'];
 function syncTC(){
   if(!D||!D.presupuesto||!D.cuotas)return false;
   const antes=JSON.stringify(D.presupuesto);
@@ -611,7 +634,7 @@ function syncTC(){
 }
 // texto bajo el ítem automático: de dónde sale el monto del mes m
 function tcDetalle(it,y,m){const c=(tcMontos(y).C[it.tc]||[])[m];if(!c)return'';
-  return [c.n1?c.n1+(c.n1===1?' compra':' compras'):'',c.nc?c.nc+(c.nc===1?' cuota':' cuotas'):''].filter(Boolean).join(' + ')+' · desde '+vt('compras')}
+  return [c.n1?c.n1+(c.n1===1?' compra':' compras'):'',c.nc?c.nc+(c.nc===1?' cuota':' cuotas'):'',c.ns?c.ns+(c.ns===1?' suscripción':' suscripciones'):''].filter(Boolean).join(' + ')+' · desde '+vt('compras')}
 /* fecha de corte de cada tarjeta (D.cfg.cortes {tarjeta: día}): una compra hecha después del día de corte se registra el mes siguiente */
 const corteDe=t=>{const c=D.cfg&&D.cfg.cortes&&D.cfg.cortes[t];return c>=1&&c<=31?c:null};
 function mesFact(fecha,t){if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha||''))return curPer();const per=fecha.slice(0,7),c=corteDe(t);return c&&+fecha.slice(8)>c?perAdd(per,1):per}
@@ -890,13 +913,14 @@ function vPresupuesto(){
         ${v?`<span class="bar"><i style="width:${Math.max(2,Math.round(Math.abs(v)/maxCat*100))}%"></i></span>`:''}</button>
       ${on?gmItems(c,m,todo,cm):''}</div>`}).join('');
   const lista=`<div class="card gm-list">${filas||'<div class="empty">Sin categorías. Crea una desde el menú ⋯.</div>'}
-    ${!todo&&m>0&&cats.some(c=>c.items.some(i=>i.v[m-1]))?`<div class="gm-pie"><button class="btn" data-act="gmCopiar">Copiar montos de ${MESES[m-1].toLowerCase()}</button></div>`:''}</div>`;
+    ${!todo&&cats.some(c=>c.items.some(i=>!i.auto&&gmAnt(c,i,m)))?`<div class="gm-pie"><button class="btn" data-act="gmCopiar">Copiar todo de ${gmAntN(m)}</button></div>`:''}</div>`;
   return `<div class="gm-wrap">${resumen}${lista}<div class="note" style="text-align:center">Puedes escribir sumas en los montos, como en Excel: <b>=12000+8500</b>. Los negativos restan.</div></div>`;
 }
 function gmItems(c,m,todo,cm){
   const ed=U.gmEdit===c.id;
   const barra=ed?`<div class="gm-edit"><button class="btn sm" data-act="renCat">Renombrar</button><button class="btn sm" data-act="moveCat" data-d="-1" aria-label="Subir">↑</button><button class="btn sm" data-act="moveCat" data-d="1" aria-label="Bajar">↓</button><button class="btn sm danger" data-act="delCat">Eliminar categoría</button></div>`:'';
-  const acc=`<div class="gm-acc"><button class="btn sm" data-act="gmAddItem">+ Agregar ítem</button>${todo?'':'<button class="btn sm" data-act="gmCompartirCat">Compartir</button>'}<button class="btn sm${ed?' primary':''}" data-act="gmEditar">${ed?'Listo':'Editar'}</button></div>`;
+  const copiaCat=!todo&&c.items.some(i=>!i.auto&&gmAnt(c,i,m))?`<button class="btn sm" data-act="gmCopiarCat">Copiar de ${gmAntN(m)}</button>`:'';
+  const acc=`<div class="gm-acc"><button class="btn sm" data-act="gmAddItem">+ Agregar ítem</button>${copiaCat}${todo?'':'<button class="btn sm" data-act="gmCompartirCat">Compartir</button>'}<button class="btn sm${ed?' primary':''}" data-act="gmEditar">${ed?'Listo':'Editar'}</button></div>`;
   if(todo){
     const tots=MESES.map((_,i)=>catTotal(c,i));
     return `<div class="gm-items">${barra}<div class="scroll" data-sk="grid"><table class="grid">
@@ -913,12 +937,27 @@ function gmItems(c,m,todo,cm){
   const todoPag=e.n?`<div class="gm-todopag"><button class="btn sm${e.ok?'':' gm-pagar'}" data-act="gmPagarTodo">${e.ok?'Desmarcar pagos':'✓ Marcar todo como pagado'}</button></div>`:'';
   return `<div class="gm-items">${barra}${todoPag}<table class="gm2"><tbody>${c.items.map(it=>{const p=itPag(it,m);return `<tr class="${p&&it.v[m]?'pagado':''}">
       <td class="pg">${it.v[m]?`<button class="gm-pg${p?' on':''}" data-act="gmPagar" data-i="${it.id}" aria-pressed="${p}" aria-label="${p?'Pagado':'Marcar como pagado'}: ${esc(it.nombre)}" title="${p?'Pagado (toca para desmarcar)':'Marcar como pagado'}">✓</button>`:''}</td>
-      <td class="l">${gmNombre(it,ed)}${it.auto&&it.v[m]?`<span class="gm-auto-s">${esc(autoDetalle(it,U.anio,m))}</span>`:''}</td>
+      <td class="l">${gmNombre(it,ed)}${it.auto&&it.v[m]?`<span class="gm-auto-s">${esc(autoDetalle(it,U.anio,m))}</span>`:''}${(()=>{const a=it.auto||ed||!vacio(it.v[m])?null:gmAnt(c,it,m);
+        return a?`<button class="gm-ant" data-act="gmCopiarItem" data-i="${it.id}" title="Copiar el monto de ${gmAntN(m)}">↓ ${MC[(m+11)%12]} ${money(a)}</button>`:''})()}</td>
       <td>${it.auto?`<span class="gm-auto-v" title="Se calcula solo">${dash(it.v[m])}</span>`:`<input class="cell" type="text" inputmode="numeric" value="${num(it.v[m])}" data-ch="cell" data-i="${it.id}" data-m="${m}" data-col="m" data-fk="c:${it.id}:${m}" placeholder="0" aria-label="${esc(it.nombre)}, ${MESES[m]}">`}</td>
       ${ed?`<td class="x-td">${it.auto?'':`<button class="x" data-act="delItem" data-i="${it.id}" title="Eliminar ítem" aria-label="Eliminar ${esc(it.nombre)}">✕</button>`}</td>`:''}</tr>`}).join('')||`<tr><td class="l empty">Sin ítems.</td></tr>`}</tbody></table>${acc}</div>`;
 }
 // nombre del ítem: texto fijo; editable solo en el modo Editar
 const gmNombre=(it,ed)=>it.auto?`<span class="gm-n">${esc(it.nombre)}<span class="pill auto" title="Se suma solo (no se edita aquí)">auto</span></span>`:ed?`<input class="name" type="text" value="${esc(it.nombre)}" data-ch="itemName" data-i="${it.id}" data-fk="n:${it.id}" aria-label="Nombre del ítem">`:`<span class="gm-n">${esc(it.nombre)}</span>`;
+// 30-11-2026: copiar del mes anterior por ítem, por categoría o todo. En enero, el mes anterior es diciembre del año
+// anterior (misma categoría e ítem, buscados por nombre). Los ítems automáticos no se copian: salen de Compras/Ahorros.
+const vacio=v=>v==null||v==='';
+function gmAnt(c,it,m){if(m>0)return it.v[m-1];const p=D.presupuesto[String(+U.anio-1)];if(!p)return null;
+  const k=p.find(x=>x.nombre===c.nombre),i=k&&k.items.find(x=>x.nombre===it.nombre);return i?i.v[11]:null}
+const gmAntN=m=>m>0?MESES[m-1].toLowerCase():'diciembre '+(+U.anio-1);
+// copia en el mes m los montos del mes anterior de los ítems; si algunos ya tienen otro monto, pregunta
+function gmCopiarItems(pares,m,donde){
+  const con=pares.filter(([c,i])=>!i.auto&&gmAnt(c,i,m));
+  const vac=con.filter(([c,i])=>vacio(i.v[m])),ocup=con.filter(([c,i])=>!vacio(i.v[m])&&i.v[m]!==gmAnt(c,i,m));
+  const hacer=l=>{l.forEach(([c,i])=>{i.v[m]=gmAnt(c,i,m)});commit();toast(`${l.length} ${l.length===1?'monto copiado':'montos copiados'} de ${gmAntN(m)}${donde?' en '+donde:''}.`)};
+  if(!ocup.length){if(!vac.length){toast(`Ya está todo igual que en ${gmAntN(m)}.`);return}hacer(vac);return}
+  dialogo({titulo:`Copiar de ${gmAntN(m)}`,texto:`${ocup.length===1?'1 ítem ya tiene':ocup.length+' ítems ya tienen'} otro monto en ${MESES[m].toLowerCase()}${donde?' ('+donde+')':''}. ¿Qué hago con ${ocup.length===1?'él':'ellos'}?`,
+    botones:[...(vac.length?[{t:`Copiar solo los vacíos (${vac.length})`,primary:true,fn:()=>hacer(vac)}]:[]),{t:'Reemplazar también',primary:!vac.length,fn:()=>hacer(vac.concat(ocup))},{t:'Cancelar'}]})}
 // mes que se está viendo en Gasto mensual (por defecto, el mes actual)
 function gmMes(){if(U.gmMes==null){const cm=String(new Date().getFullYear())===U.anio?new Date().getMonth():U.mes;U.gmMes=cm}return U.gmMes}
 const curCat=()=>yearCats(U.anio).find(c=>c.id===U.cat);
@@ -1060,7 +1099,7 @@ const corto=(s,n=24)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s}
 function provCuota(c,per){const i=compraInfo(c),v=valorCuotaK(c,cuotaN(c,per));if(i.deuda<=0||i.reservado<=0)return 0;return Math.min(v,Math.round(i.reservado*v/i.deuda))}
 const opcTarjetas=sel=>D.tarjetas.map(t=>`<option ${t===sel?'selected':''}>${esc(t)}</option>`).join('');
 function vCompras(){
-  const tab=U.compTab==='cuotas'?'cuotas':'uno',ed=U.compEdit;
+  const tab=U.compTab==='cuotas'||U.compTab==='subs'?U.compTab:'uno',ed=U.compEdit;
   const e1=ed&&ed.t==='uno'?compra1(ed.id):null,ec=ed&&ed.t==='cuotas'?compraC(ed.id):null,ee=e1||ec;
   const abs=ee?movsDe(ee.id).filter(m=>m.tipo==='abono'):[],ini=abs[0];
   const motivos=[...new Set(D.abonosTC.map(a=>a.motivo).concat(D.cuotas.compras.map(c=>c.item)))].filter(Boolean).sort();
@@ -1096,8 +1135,32 @@ function vCompras(){
     <div class="note">${ee?(abs.length>1?`Esta compra tiene ${abs.length} abonos: aquí cambias solo el primero; los demás se editan en ${esc(vt('abonos'))}.`:`El abono se actualiza también en ${esc(vt('abonos'))}.`)
       :`Con <b>1 cuota</b> es una compra sin cuotas. El <b>abono</b> es lo que apartas ahora en ${esc(cuenta())} para pagarla: queda registrado y conectado en ${esc(vt('abonos'))}.${tcActivo()?` La compra se suma sola en ${esc(vt('presupuesto'))} (sin cuotas en el mes en que se registra; en cuotas, cada cuota en su mes).`:''}`}</div>
   </div>`;
-  let lista;
-  if(tab==='uno'){
+  let lista,formSubs='';
+  const subs=SUBS(),subsAct=subs.filter(s=>subActiva(s,cp));
+  if(tab==='subs'){
+    const se=U.subEdit?subs.find(s=>s.id===U.subEdit):null,tcS=se?se.tarjeta:tcIni;
+    const nombresS=[...new Set(SUB_SUGERIDAS.concat(subs.map(s=>s.nombre)))].sort((a,b)=>a.localeCompare(b));
+    formSubs=`<div class="card"><div class="card-h"><h2>${se?'Editar suscripción':'Registrar suscripción'}</h2></div>
+      <form data-form="sub" class="formrow">
+        <label style="flex:1;min-width:160px">Servicio<input type="text" name="nombre" list="subNombres" value="${se?esc(se.nombre):''}" placeholder="Netflix, Spotify…" data-fk="sub-nombre" required></label>
+        <label>${esc(etqTC())}<select name="tarjeta"><option value="">—</option>${opcTarjetas(tcS)}</select></label>
+        <label>Monto mensual<input type="text" inputmode="numeric" class="num" name="monto" value="${se?num(se.monto):''}" style="width:120px" required></label>
+        <label>Primer cobro<input type="month" name="desde" value="${se?se.desde:cp}" required></label>
+        <button class="btn primary" type="submit">${se?'Guardar cambios':'Agregar'}</button>
+        ${se?'<button class="btn" type="button" data-act="subCancelEd">Cancelar</button>':''}
+      </form>
+      <datalist id="subNombres">${nombresS.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+      <div class="note">Una <b>suscripción</b> es un cobro mensual fijo (Netflix, Spotify, plataformas…). Se registra una vez y se suma sola todos los meses${tcActivo()?` en ${esc(vt('presupuesto'))}, junto a las compras de su ${esc(etqTC().toLowerCase())}`:''}, hasta que la canceles. Si cambia el precio, cancélala en el último mes con el precio antiguo y agrégala de nuevo con el nuevo.</div>
+    </div>`;
+    const orden=[...subs].sort((a,b)=>(subActiva(b,cp)-subActiva(a,cp))||a.nombre.localeCompare(b.nombre));
+    lista=`<div class="card"><div class="card-h"><h2>Suscripciones</h2><span class="small muted">${subsAct.length} activas · ${money(sum(subsAct,s=>s.monto))} al mes</span></div>
+      <div class="scroll"><table><thead><tr><th class="l">Servicio</th><th>Mensual</th><th class="l">Desde</th><th class="l">Estado</th><th></th></tr></thead><tbody>
+      ${orden.map(s=>{const act=!s.hasta||s.hasta>=cp,fut=s.desde>cp;
+        return `<tr class="${act?'':'ret'}"><td class="l b">${esc(s.nombre)}${s.tarjeta?`<div class="small muted">${esc(s.tarjeta)}</div>`:''}</td><td>${money(s.monto)}</td><td class="l">${perShort(s.desde)}</td>
+        <td class="l">${fut?'<span class="pill">Parte '+perShort(s.desde)+'</span>':act?(s.hasta?`<span class="pill pend">Hasta ${perShort(s.hasta)}</span>`:'<span class="pill ok">Activa</span>'):`<span class="pill">Cancelada</span><div class="small muted">último cobro ${perShort(s.hasta)}</div>`}</td>
+        <td>${!s.hasta?`<button class="btn sm" data-act="subCancelar" data-id="${s.id}">Cancelar</button>`:`<button class="btn sm" data-act="subReactivar" data-id="${s.id}">Reactivar</button>`}<button class="x" data-act="subEdit" data-id="${s.id}" title="Editar">✎</button><button class="x" data-act="subDel" data-id="${s.id}" title="Eliminar">✕</button></td></tr>`}).join('')||'<tr><td colspan="5" class="l empty">Aún no hay suscripciones.</td></tr>'}
+      </tbody></table></div></div>`;
+  }else if(tab==='uno'){
     const f=U.filtroTC,pers=[...new Set(D.abonosTC.map(a=>a.periodo))].sort().reverse();
     lista=`<div class="card"><div class="card-h"><h2>Compras sin cuotas</h2>
       <label class="rowgap small">${esc(etqTC())} <select data-ch="filtroTC"><option value="">Todas</option>${opcTarjetas(f)}</select></label></div>
@@ -1129,8 +1192,8 @@ function vCompras(){
     ${kpi('Compras en cuotas activas',String(activas.length),'deuda restante '+money(sum(activas,x=>x.i.deuda)))}
     ${kpi('Falta abonar',money(mesAct.falta+sum(cs,x=>x.i.falta)),'compras aún no provisionadas')}
   </div>
-  <div class="chips"><button class="chip ${tab==='uno'?'on':''}" data-act="compTab" data-t="uno">Sin cuotas</button><button class="chip ${tab==='cuotas'?'on':''}" data-act="compTab" data-t="cuotas">En cuotas (${activas.length})</button></div>
-  ${form}${lista}`;
+  <div class="chips"><button class="chip ${tab==='uno'?'on':''}" data-act="compTab" data-t="uno">Sin cuotas</button><button class="chip ${tab==='cuotas'?'on':''}" data-act="compTab" data-t="cuotas">En cuotas (${activas.length})</button><button class="chip ${tab==='subs'?'on':''}" data-act="compTab" data-t="subs">Suscripciones (${subsAct.length})</button></div>
+  ${tab==='subs'?formSubs:form}${lista}`;
 }
 
 /* ---------- Abonos (provisión: abonos y retiros) ---------- */
@@ -1428,7 +1491,7 @@ aplicarTema(temaActual());
 /* ---------- Configuración ---------- */
 function vConfig(){
   const secs=Object.keys(VIEWS).filter(k=>VIEWS[k]&&k!=='config');
-  const usos=t=>D.abonosTC.filter(a=>a.tarjeta===t).length+D.cuotas.compras.filter(c=>c.tarjeta===t).length;
+  const usos=t=>D.abonosTC.filter(a=>a.tarjeta===t).length+D.cuotas.compras.filter(c=>c.tarjeta===t).length+(D.subs||[]).filter(s=>s.tarjeta===t).length;
   const cats=yearCats(U.anio), ap=D.vacaciones.aportantes;
   const tm=temaActual();
   return `<div class="two">
@@ -1488,8 +1551,8 @@ function vConfig(){
 function ask(msg,def=''){const r=prompt(msg,def);return r==null?null:r.trim()}
 function askNum(msg,def){const r=prompt(msg,def==null?'':nf.format(def));if(r==null)return null;const v=parseNum(r);if(v==null||isNaN(v)){alert('Monto no válido');return null}return v}
 const ACT={
-  go:d=>{U.view=d.v;U.abEdit=null;U.cuEdit=null;render();window.scrollTo(0,0)},
-  goCat:d=>{U.view='presupuesto';U.cat=d.c;U.gmMes=U.mes;U.gmTodo=false;U.gmEdit=null;render();window.scrollTo(0,0)}, // abre la cuenta en el mismo mes que se veía en Resumen
+  go:d=>{if(d.v!==U.view){U.view=d.v;hsPush()}U.abEdit=null;U.cuEdit=null;render();window.scrollTo(0,0)},
+  goCat:d=>{U.view='presupuesto';hsPush();U.cat=d.c;U.gmMes=U.mes;U.gmTodo=false;U.gmEdit=null;render();window.scrollTo(0,0)}, // abre la cuenta en el mismo mes que se veía en Resumen
   selCat:d=>{U.cat=d.c;render()},
   addCat:()=>{const n=ask('Nombre de la nueva categoría:');if(!n)return;const c={id:nid('c'),nombre:n,items:[{id:nid('i'),nombre:n,v:Array(12).fill(null)}]};yearCats(U.anio).push(c);U.cat=c.id;commit()},
   renCat:()=>{const c=curCat();const n=ask('Nuevo nombre:',c.nombre);if(!n)return;c.nombre=n;commit()},
@@ -1665,7 +1728,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 Object.assign(ACT,{
   gdSubir:()=>gdRun('Subiendo respaldo a Google Drive…',async()=>{await gdSubir(true);return 'Respaldo guardado en Google Drive ✓ '+hhmm(new Date())}),
   gdListar:()=>gdRun('Buscando respaldos en Google Drive…',async()=>{GD.lista=await gdListar(true);return GD.lista.length?'Elige el respaldo que quieres recuperar:':'Aún no hay respaldos en tu Drive.'}),
-  gdIr:()=>{U.view='ajustes';ACT.gdListar()},
+  gdIr:()=>{if(U.view!=='ajustes'){U.view='ajustes';hsPush()}ACT.gdListar()},
   gdRestaurar:d=>{const f=(GD.lista||[]).find(x=>x.id===d.id);if(!f)return;
     if(!confirm(`¿Reemplazar todos los datos actuales con el respaldo del ${new Date(f.modifiedTime).toLocaleString('es-CL')}?`))return;
     gdRun('Descargando respaldo desde Drive…',async()=>{
@@ -1765,6 +1828,8 @@ function libroExcel(){
     S.push({name:vt('compras'),widths:[16,11,16,32,13,8,12,12,14],rows:[H(['Mes','Tipo',etqTC(),'Descripción','Monto','Cuotas','Valor cuota','Abonado','Deuda restante']),
       ...comp.map(x=>[perLabel(x.p),x.t,x.tar||'',x.d||'',x.m,x.n,x.vc,x.ab,x.deuda])]});
   }
+  if((D.subs||[]).length)S.push({name:'Suscripciones',widths:[28,16,14,16,22],rows:[H(['Suscripción',etqTC(),'Monto mensual','Desde','Hasta']),
+    ...D.subs.map(s=>[s.nombre,s.tarjeta||'',s.monto,perLabel(s.desde),s.hasta?perLabel(s.hasta):'Activa'])]});
   if(D.cuotas.movs.length){
     S.push({name:vt('abonos'),widths:[16,9,11,32,13,30],rows:[H(['Mes','Tipo','Clase','Compra','Monto','Nota']),
       ...[...D.cuotas.movs].sort((a,b)=>a.periodo.localeCompare(b.periodo)).map(m=>[perLabel(m.periodo),m.tipo==='abono'?'Abono':'Retiro',m.uno?'Sin cuotas':'En cuotas',
@@ -1965,10 +2030,10 @@ Object.assign(ACT,{
   gmTodoT:()=>{U.gmTodo=!U.gmTodo;render()},
   gmAddItem:()=>{const c=curCat();if(!c)return;const n=ask('Nombre del nuevo ítem:');if(!n)return;
     const it={id:nid('i'),nombre:n,v:Array(12).fill(null)};c.items.push(it);U._focus=U.gmTodo?null:'c:'+it.id+':'+gmMes();commit()},
-  gmCopiar:()=>{const m=gmMes();if(m<1)return;const cats=yearCats(U.anio);
-    const has=cats.some(c=>c.items.some(i=>i.v[m]));
-    if(!confirm(has?`${MESES[m]} ya tiene montos. ¿Reemplazarlos con los de ${MESES[m-1]} en todas las categorías?`:`¿Copiar los montos de ${MESES[m-1]} a ${MESES[m]} en todas las categorías?`))return;
-    cats.forEach(c=>c.items.forEach(i=>{if(!i.auto)i.v[m]=i.v[m-1]}));commit()}, // las compras con tarjeta (auto) no se copian: salen de Compras
+  // copiar del mes anterior: todo, una categoría o un ítem (las compras con tarjeta y ahorros, auto, no se copian)
+  gmCopiar:()=>{const m=gmMes();gmCopiarItems(yearCats(U.anio).flatMap(c=>c.items.map(i=>[c,i])),m,'')},
+  gmCopiarCat:()=>{const c=curCat();if(!c)return;gmCopiarItems(c.items.map(i=>[c,i]),gmMes(),c.nombre)},
+  gmCopiarItem:d=>{const c=curCat(),it=c&&c.items.find(x=>x.id===d.i),m=gmMes();if(!it||it.auto)return;const a=gmAnt(c,it,m);if(!a)return;it.v[m]=a;commit()},
   gmMes:d=>{const m=gmMes()+ +d.d;if(m<0||m>11)return;U.gmMes=m;render()},
   planSel:d=>{U.planPer=d.p;render()},
   tema:d=>{aplicarTema(d.t);render()},
@@ -2021,6 +2086,8 @@ Object.assign(FORM,{
     const dest=tcActivo()&&(n===1?per:inicio)>=tcDesde()?(n===1?` · se suma en ${vt('presupuesto')} de ${perLabel(per)}`:` · 1ª cuota en ${vt('presupuesto')} de ${perLabel(inicio)}`):` · registrada en ${perLabel(per)}`;
     toast(`${ed?'Compra actualizada':'Compra agregada'}: ${motivo} · ${money(mto)}${n>1?` en ${n} cuotas`:''}${d.tarjeta?' · '+d.tarjeta:''}${dest}.${aviso}`);
     U.compEdit=null;U.compCuotas=null;commit()},
+  sub:f=>{const d=Object.fromEntries(new FormData(f)),v=parseNum(d.monto);if(!v||Number.isNaN(v)||v<0){alert('Monto no válido');return}
+    const r=subGuardar({nombre:d.nombre,tarjeta:d.tarjeta,monto:v,desde:d.desde},U.subEdit);if(r)alert(r)},
   // 30-11-2026: se pueden marcar varias compras; el monto se reparte dando a cada una lo que le falta (en el orden de la lista)
   abono2:f=>{const d=Object.fromEntries(new FormData(f)),v=parseNum(d.monto);if(!v||Number.isNaN(v)||v<0){alert('Monto no válido');return}
     const sel=[...f.querySelectorAll('input[name="compraId"]:checked')];
@@ -2036,7 +2103,23 @@ Object.assign(FORM,{
     commit()},
 });
 Object.assign(ACT,{
-  compTab:d=>{U.compTab=d.t;U.compEdit=null;render()},
+  compTab:d=>{U.compTab=d.t;U.compEdit=null;U.subEdit=null;render()},
+  // suscripciones (D.subs): cancelar = fijar el último mes cobrado; reactivar = seguir cobrando desde el mes actual
+  subEdit:d=>{U.subEdit=d.id;render();const f=document.querySelector('form[data-form="sub"]');if(f)f.scrollIntoView({behavior:'smooth',block:'center'})},
+  subCancelEd:()=>{U.subEdit=null;render()},
+  subCancelar:d=>{const s=SUBS().find(x=>x.id===d.id);if(!s)return;
+    const r=prompt(`¿Cuál es el último mes que se cobra "${s.nombre}"? (AAAA-MM)\nDesde el mes siguiente deja de sumarse.`,curPer()<s.desde?s.desde:curPer());if(r==null)return;
+    const h=r.trim();if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(h)){alert('Escribe el mes como AAAA-MM, por ejemplo '+curPer()+'.');return}
+    if(h<s.desde){if(!confirm(`Ese mes es anterior al primer cobro (${perLabel(s.desde)}). ¿Eliminar la suscripción?`))return;SUBS().splice(SUBS().indexOf(s),1);commit();return}
+    s.hasta=h;toast(`"${s.nombre}" cancelada · último cobro en ${perLabel(h)}.`);commit()},
+  subReactivar:d=>{const s=SUBS().find(x=>x.id===d.id);if(!s)return;const cp=curPer();
+    if(s.hasta&&perAdd(s.hasta,1)<cp){ // hubo meses sin cobro: se crea una nueva desde este mes para no rellenar el hueco
+      SUBS().push({id:nid('s'),nombre:s.nombre,tarjeta:s.tarjeta,monto:s.monto,desde:cp,hasta:null})}
+    else s.hasta=null;
+    toast(`"${s.nombre}" activa de nuevo.`);commit()},
+  subDel:d=>{const s=SUBS().find(x=>x.id===d.id);if(!s)return;
+    if(!confirm(`¿Eliminar "${s.nombre}"? También se quitan de ${vt('presupuesto')} los meses ya cobrados. Si solo dejaste de pagarla, usa "Cancelar".`))return;
+    SUBS().splice(SUBS().indexOf(s),1);if(U.subEdit===s.id)U.subEdit=null;commit()},
   compEdit:d=>{U.compEdit={t:d.t,id:d.id};render();document.querySelector('form[data-form="compra2"]').scrollIntoView({behavior:'smooth',block:'center'})},
   compCancel:()=>{U.compEdit=null;render()},
   compDel:d=>{const uno=d.t==='uno',x=uno?compra1(d.id):compraC(d.id),ms=movsDe(d.id);
@@ -2112,7 +2195,7 @@ Object.assign(CH,{
   cfgEtqTC:t=>{D.cfg=D.cfg||{};const v=t.value.trim();if(v&&v!=='Tarjeta')D.cfg.etqTarjeta=v;else delete D.cfg.etqTarjeta;commit()},
   tcName:t=>{const i=+t.dataset.i,old=D.tarjetas[i],n=t.value.trim();if(!n||n===old){t.value=old;return}
     if(D.tarjetas.includes(n)){alert('Ya existe una opción con ese nombre.');t.value=old;return}
-    D.tarjetas[i]=n;D.abonosTC.forEach(a=>{if(a.tarjeta===old)a.tarjeta=n});D.cuotas.compras.forEach(c=>{if(c.tarjeta===old)c.tarjeta=n});
+    D.tarjetas[i]=n;D.abonosTC.forEach(a=>{if(a.tarjeta===old)a.tarjeta=n});D.cuotas.compras.forEach(c=>{if(c.tarjeta===old)c.tarjeta=n});(D.subs||[]).forEach(s=>{if(s.tarjeta===old)s.tarjeta=n});
     Object.values(D.presupuesto).forEach(cs=>cs.forEach(c=>{if(c.autoTC===old)c.autoTC=n;c.items.forEach(it=>{if(it.auto==='tc'&&it.tc===old)it.tc=n})}));
     if(D.cfg&&D.cfg.cortes&&D.cfg.cortes[old]!=null){D.cfg.cortes[n]=D.cfg.cortes[old];delete D.cfg.cortes[old]}if(U.abTC===old)U.abTC=n;if(U.filtroTC===old)U.filtroTC=n;commit()},
   bioAuto:t=>{if(!SEC.rec)return;SEC.rec.bioAuto=t.checked;guardarRec()},
@@ -2123,7 +2206,7 @@ Object.assign(CH,{
 });
 Object.assign(ACT,{
   tcAdd:()=>{const n=ask(`Nueva opción para "${etqTC()}":`);if(!n)return;if(D.tarjetas.includes(n)){alert('Ya existe.');return}D.tarjetas.push(n);commit()},
-  tcDel:d=>{const t=D.tarjetas[+d.i],n=D.abonosTC.filter(a=>a.tarjeta===t).length+D.cuotas.compras.filter(c=>c.tarjeta===t).length;
+  tcDel:d=>{const t=D.tarjetas[+d.i],n=D.abonosTC.filter(a=>a.tarjeta===t).length+D.cuotas.compras.filter(c=>c.tarjeta===t).length+(D.subs||[]).filter(s=>s.tarjeta===t).length;
     if(!confirm(n?`"${t}" tiene ${n} registros. Se quita de la lista, pero esos registros conservan el nombre. ¿Continuar?`:`¿Quitar "${t}"?`))return;D.tarjetas.splice(+d.i,1);commit()},
   tcMove:d=>{const a=D.tarjetas,i=+d.i,j=i+ +d.d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];commit()},
   cfgCatAdd:()=>{const n=ask('Nombre de la nueva categoría:');if(!n||!D.presupuesto[U.anio])return;yearCats(U.anio).push({id:nid('c'),nombre:n,items:[{id:nid('i'),nombre:n,v:Array(12).fill(null)}]});commit()},
@@ -2159,24 +2242,32 @@ function qaAbrir(){
       <label class="qa-campo"><span>Descripción</span><input name="motivo" type="text" list="qaMotivos" placeholder="Supermercado, farmacia…" autocomplete="off"></label>
       <datalist id="qaMotivos">${motivos.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
       ${D.tarjetas.length?`<div class="qa-campo"><span>${esc(etqTC())}</span><div class="qa-chips">${D.tarjetas.map(t=>`<label><input type="radio" name="tarjeta" value="${esc(t)}" ${t===tcSel?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div></div>`:'<input type="hidden" name="tarjeta" value="">'}
-      <div class="qa-campo"><span>Cuotas</span><div class="qa-chips">${[[1,'Sin cuotas'],[3,'3'],[6,'6'],[12,'12']].map(([v,l])=>`<label><input type="radio" name="cq" value="${v}" ${v===1?'checked':''}><span>${l}</span></label>`).join('')}<input class="qa-otra" name="cqOtra" type="number" min="2" max="72" inputmode="numeric" placeholder="Otra" aria-label="Otra cantidad de cuotas"></div></div>
+      <div class="qa-campo"><span>Cuotas</span><div class="qa-chips">${[[1,'Sin cuotas'],[3,'3'],[6,'6'],[12,'12'],['sub','Suscripción']].map(([v,l])=>`<label><input type="radio" name="cq" value="${v}" ${v===1?'checked':''}><span>${l}</span></label>`).join('')}<input class="qa-otra" name="cqOtra" type="number" min="2" max="72" inputmode="numeric" placeholder="Otra" aria-label="Otra cantidad de cuotas"></div></div>
       <div class="qa-dos"><label class="qa-campo"><span>Fecha de la compra</span><input name="fecha" type="date" value="${today()}"></label>
         <label class="qa-campo"><span>Se registra en</span><input name="periodo" type="month" value="${mesFact(today(),tcSel)}"></label></div>
       <div class="corte-info" data-corte style="margin:-4px 0 12px">${corteTexto(today(),tcSel)}</div>
-      <label class="qa-campo"><span>Abono ahora (opcional)</span><input name="abono" type="text" inputmode="numeric" class="num" placeholder="0" autocomplete="off"></label>
+      <div class="qa-sub-info corte-info" style="display:none;margin:-4px 0 12px">Suscripción: el monto se suma <b>todos los meses</b> desde el mes de registro, hasta que la canceles en ${esc(vt('compras'))} → Suscripciones.</div>
+      <label class="qa-campo qa-abono"><span>Abono ahora (opcional)</span><input name="abono" type="text" inputmode="numeric" class="num" placeholder="0" autocomplete="off"></label>
       <input type="hidden" name="cuotas" value="1">
       <div class="qa-err" role="alert"></div>
       <button class="btn primary qa-btn" type="submit">Agregar compra</button>
     </form></div>`;
-  el.hidden=false;document.documentElement.classList.add('qa-on');
+  el.hidden=false;document.documentElement.classList.add('qa-on');hsPush('qa'); // "volver" cierra la hoja
   setTimeout(()=>{const i=el.querySelector('.qa-monto');if(i)i.focus()},80);
 }
-function qaCerrar(volverFoco=true){const el=document.getElementById('qa');if(!el||el.hidden)return;el.hidden=true;el.innerHTML='';document.documentElement.classList.remove('qa-on');
+function qaCerrar(volverFoco=true,desdeVolver=false){const el=document.getElementById('qa');if(!el||el.hidden)return;el.hidden=true;el.innerHTML='';document.documentElement.classList.remove('qa-on');
+  if(!desdeVolver&&history.state&&history.state.ov==='qa')history.back(); // quita la entrada que agregó la hoja
   const f=document.getElementById('fab');if(volverFoco&&f&&!f.hidden)f.focus({preventScroll:true})}
 FORM.rapida=f=>{
   const E=f.elements,err=f.querySelector('.qa-err'),mal=(m,i)=>{err.textContent=m;i.focus()};
   const mto=parseNum(E.monto.value);if(!mto||Number.isNaN(mto)||mto<0)return mal('Ingresa el monto de la compra.',E.monto);
   const motivo=E.motivo.value.trim();if(!motivo)return mal('Escribe una descripción.',E.motivo);
+  if(!/^\d{4}-\d{2}$/.test(E.periodo.value))E.periodo.value=curPer();
+  const cqSel=(f.querySelector('input[name="cq"]:checked')||{}).value;
+  if(cqSel==='sub'&&!E.cqOtra.value){ // suscripción mensual: se registra una vez y se suma cada mes
+    const tc=f.querySelector('input[name="tarjeta"]:checked')||f.querySelector('input[name="tarjeta"][type="hidden"]');
+    const r=subGuardar({nombre:motivo,tarjeta:tc?tc.value:'',monto:mto,desde:E.periodo.value},null);if(r)return mal(r,E.motivo);
+    qaCerrar();return}
   const otra=parseInt(E.cqOtra.value,10);if(E.cqOtra.value&&!(otra>=2&&otra<=72))return mal('Las cuotas van de 2 a 72.',E.cqOtra);
   const n=otra>=2?otra:+((f.querySelector('input[name="cq"]:checked')||{}).value||1);
   const ab=parseNum(E.abono.value);if(Number.isNaN(ab)||(ab!=null&&ab<0))return mal('El abono no es válido.',E.abono);
@@ -2190,7 +2281,9 @@ FORM.rapida=f=>{
   qa.addEventListener('click',e=>{if(e.target===qa||e.target.closest('[data-qa="cerrar"]'))qaCerrar()});
   qa.addEventListener('input',e=>{const t=e.target,f=t.form;if(!f)return;f.querySelector('.qa-err').textContent='';
     if(t.name==='cqOtra'&&t.value)f.querySelectorAll('input[name="cq"]').forEach(r=>{r.checked=false});
-    if(t.name==='cq'&&f.elements.cqOtra)f.elements.cqOtra.value=''});
+    if(t.name==='cq'&&f.elements.cqOtra)f.elements.cqOtra.value='';
+    if(t.name==='cq'||t.name==='cqOtra'){const sub=t.name==='cq'&&t.value==='sub'; // en suscripción no hay abono: se muestra la explicación
+      f.querySelector('.qa-abono').style.display=sub?'none':'';f.querySelector('.qa-sub-info').style.display=sub?'':'none'}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!qa.hidden)qaCerrar()});
 }
 
@@ -2483,6 +2576,37 @@ document.getElementById('fileImport').addEventListener('change',e=>{
     catch(err){alert('El archivo no es un respaldo válido de esta app.')}
     e.target.value=''};
   r.readAsText(file);
+});
+/* ================= botón volver (Android / navegador) ================= */
+// 30-11-2026: la app es una sola página; sin historial, "volver" cerraba la app. Ahora cada cambio de sección agrega una
+// entrada (history.pushState) y "volver" regresa a la sección anterior; la hoja "+ Compra" también agrega una y "volver"
+// la cierra. La primera entrada es la base (Resumen); encima se pone una entrada "de guarda" con el primer toque del
+// usuario (Chrome salta al volver las entradas agregadas sin un gesto). Al llegar a la base: cierra lo que esté abierto
+// o va a Resumen; ya en Resumen avisa "otra vez para salir" y NO repone la guarda, así el siguiente "volver" cierra la
+// app. La guarda se repone con el siguiente toque.
+const HS={listo:false};
+function hsPush(ov){if(!HS.listo)return;try{history.pushState({nido:1,v:U.view,ov:ov||null},'')}catch(e){}}
+function hsArmar(){HS.listo=false;document.addEventListener('pointerdown',hsGuarda,true);document.addEventListener('keydown',hsGuarda,true)}
+function hsGuarda(){if(HS.listo)return;HS.listo=true;document.removeEventListener('pointerdown',hsGuarda,true);document.removeEventListener('keydown',hsGuarda,true);
+  try{history.pushState({nido:1,v:U.view},'')}catch(e){}}
+try{history.replaceState({nido:1,v:'resumen',base:true},'');hsArmar()}catch(e){}
+// cambia de sección al volver y deja visible la pestaña activa (en el celular la barra de secciones se desplaza)
+function hsVista(v){U.view=v;U.abEdit=null;U.cuEdit=null;render();window.scrollTo(0,0);
+  const b=document.querySelector('#nav button.on');if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest',inline:'nearest'})}
+window.addEventListener('popstate',e=>{const s=e.state,base=!s||!s.nido||s.base;
+  const qa=document.getElementById('qa'),dlg=document.querySelector('.dlg-fondo'),menu=document.querySelector('details.gm-menu[open]');
+  const cerrar=()=>{if(qa&&!qa.hidden){qaCerrar(false,true);return true}if(dlg){dlg.remove();return true}if(menu){menu.open=false;return true}return false};
+  if(!base){
+    if(qa&&!qa.hidden){qaCerrar(false,true);return}
+    if(cerrar()){try{history.pushState({nido:1,v:U.view},'')}catch(e){}return} // solo cerrar: se repone la entrada
+    if(s.v&&s.v!==U.view)hsVista(s.v);
+    return}
+  hsArmar(); // estamos en la base: la guarda vuelve con el próximo toque
+  if(obVisible()){if(OB.i>0){OBA.atras();return}}
+  else if(!bloqueada()){
+    if(cerrar())return;
+    if(U.view!=='resumen'){hsVista('resumen');return}}
+  toast('Presiona volver otra vez para salir');
 });
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(U.view==='resumen')drawChart()},120)});
 try{if(!localStorage.getItem(KEY))save()}catch(e){saveError=true}
