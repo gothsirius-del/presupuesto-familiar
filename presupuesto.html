@@ -201,6 +201,17 @@ select.selcompra{width:100%;max-width:100%;text-overflow:ellipsis}
 .pick label .f{flex:none;color:var(--neg);font-variant-numeric:tabular-nums;font-size:12px}
 .pick label:has(input:checked){background:var(--accent-soft)}
 .pick .vacia{padding:10px;color:var(--muted);font-size:12.5px}
+/* 30-11-2026: quitar una compra de la lista de Abonos (✕) y la lista de "quitadas" para devolverlas */
+.pick label .q{flex:none;border:0;background:none;color:var(--muted);font-size:13px;line-height:1;padding:4px 6px;margin:-4px -6px -4px 0;border-radius:6px;cursor:pointer}
+.pick label .q:hover,.pick label .q:focus-visible{color:var(--neg);background:var(--surface-2)}
+.pick-oc{margin-top:6px}
+.pick-oc .lnk{border:0;background:none;padding:2px 0;color:var(--accent);font-size:12px;cursor:pointer;text-decoration:underline}
+.pick-oc .qrow{display:flex;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--border);font-size:12.5px;color:var(--muted)}
+.pick-oc .qrow:first-child{border-top:0}
+.pick-oc .qrow .d{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick-oc .qrow .d small{margin-right:4px}
+.pick-oc .qrow .f{flex:none;font-variant-numeric:tabular-nums;font-size:12px}
+.pick-oc .qrow .btn{padding:2px 8px;font-size:11.5px;flex:none}
 /* Gasto mensual: botón para traer el monto del mes anterior a un ítem vacío */
 .gm-ant{all:unset;display:block;width:max-content;margin-top:2px;font-size:11.5px;color:var(--accent);cursor:pointer;padding:1px 0;font-variant-numeric:tabular-nums}
 .gm-ant:hover{text-decoration:underline}
@@ -1204,8 +1215,13 @@ function vAbonos(){
   const enMes=t=>sum(D.cuotas.movs.filter(m=>m.periodo===per&&m.tipo===t),m=>m.monto);
   const desde=perAdd(curPer(),-2);
   // solo compras a las que les falta abonar (sin abono o con abono parcial)
-  const opc1=D.abonosTC.filter(a=>abonadoDe(a.id)<a.monto).sort((a,b)=>b.periodo.localeCompare(a.periodo));
-  const opcC=cs.filter(x=>!x.i.terminada&&x.i.falta>0);
+  // 30-11-2026: las que el usuario quitó de la lista (noAbonar) van aparte, en "Quitadas", y se pueden devolver
+  const pend1=D.abonosTC.filter(a=>abonadoDe(a.id)<a.monto).sort((a,b)=>b.periodo.localeCompare(a.periodo));
+  const pendQ=cs.filter(x=>!x.i.terminada&&x.i.falta>0);
+  const opc1=pend1.filter(a=>!a.noAbonar),opcC=pendQ.filter(x=>!x.c.noAbonar);
+  const quit=[...pend1.filter(a=>a.noAbonar).map(a=>({id:a.id,n:a.motivo,p:a.periodo,f:a.monto-abonadoDe(a.id)})),
+    ...pendQ.filter(x=>x.c.noAbonar).map(x=>({id:x.c.id,n:x.c.item,f:x.i.falta}))];
+  const qBtn=id=>`<button type="button" class="q" data-act="abQuitar" data-id="${id}" title="Quitar de esta lista" aria-label="Quitar de esta lista">✕</button>`;
   const fl=U.movFiltro||'todos',movs=D.cuotas.movs.filter(m=>fl==='todos'||(fl==='uno'?m.uno:!m.uno));
   const pers=[...new Set(movs.map(m=>m.periodo))].sort().reverse();
   return `<div class="kpis">
@@ -1221,12 +1237,14 @@ function vAbonos(){
           <div class="pick-h"><span>Compras <span class="muted">(puedes marcar varias · falta por abonar a la derecha)</span></span>
             ${opc1.length+opcC.length>1?'<button type="button" class="btn sm" data-act="abTodas">Marcar todas</button>':''}</div>
           <div class="pick" role="group" aria-label="Compras">
-          ${opc1.length?`<div class="g">Sin cuotas</div>${opc1.map(a=>{const f=a.monto-abonadoDe(a.id);return `<label><input type="checkbox" name="compraId" value="${a.id}" data-falta="${f}" data-ch="abSel"><span class="d"><small>${perShort(a.periodo)}</small>${esc(a.motivo)}</span><span class="f">${money(f)}</span></label>`}).join('')}`:''}
-          ${opcC.length?`<div class="g">En cuotas</div>${opcC.map(({c,i})=>`<label><input type="checkbox" name="compraId" value="${c.id}" data-falta="${i.falta}" data-ch="abSel"><span class="d">${esc(c.item)}</span><span class="f">${money(i.falta)}</span></label>`).join('')}`:''}
+          ${opc1.length?`<div class="g">Sin cuotas</div>${opc1.map(a=>{const f=a.monto-abonadoDe(a.id);return `<label><input type="checkbox" name="compraId" value="${a.id}" data-falta="${f}" data-ch="abSel"><span class="d"><small>${perShort(a.periodo)}</small>${esc(a.motivo)}</span><span class="f">${money(f)}</span>${qBtn(a.id)}</label>`}).join('')}`:''}
+          ${opcC.length?`<div class="g">En cuotas</div>${opcC.map(({c,i})=>`<label><input type="checkbox" name="compraId" value="${c.id}" data-falta="${i.falta}" data-ch="abSel"><span class="d">${esc(c.item)}</span><span class="f">${money(i.falta)}</span>${qBtn(c.id)}</label>`).join('')}`:''}
           ${opc1.length||opcC.length?'':'<div class="vacia">No hay compras por abonar.</div>'}
           <div class="g">Otro</div><label><input type="checkbox" name="compraId" value="_ninguna" data-ch="abSel"><span class="d">Sin compra asociada</span></label>
           </div>
-          <div class="pick-sum" hidden></div></div>
+          <div class="pick-sum" hidden></div>
+          ${quit.length?`<div class="pick-oc"><button type="button" class="lnk" data-act="abVerQuit">${U.abVerQuit?'Ocultar':'Ver'} ${quit.length===1?'1 compra quitada':quit.length+' compras quitadas'} de esta lista</button>
+            ${U.abVerQuit?`<div class="pick">${quit.map(q=>`<div class="qrow"><span class="d">${q.p?`<small>${perShort(q.p)}</small>`:''}${esc(q.n)}</span><span class="f">${money(q.f)}</span><button type="button" class="btn sm" data-act="abVolver" data-id="${q.id}">Volver a la lista</button></div>`).join('')}</div>`:''}</div>`:''}</div>
         <label>Monto<input type="text" inputmode="numeric" class="num" name="monto" style="width:110px" required></label>
         <label style="flex:1;min-width:100px">Nota<input type="text" name="nota"></label>
         <button class="btn primary" type="submit">Abonar</button>
@@ -2155,6 +2173,23 @@ function abResumen(f){const m=f.elements.monto,cks=[...f.querySelectorAll('input
   const b=f.querySelector('[data-act="abTodas"]');if(b)b.textContent=cks.length&&sel.length===cks.length?'Desmarcar':'Marcar todas'}
 ACT.abTodas=(d,b)=>{const f=b.closest('form');if(!f)return;const cks=[...f.querySelectorAll('input[name="compraId"]')],reales=cks.filter(c=>c.value!=='_ninguna');
   const todas=reales.every(c=>c.checked);cks.forEach(c=>c.checked=c.value==='_ninguna'?false:!todas);abResumen(f)};
+// 30-11-2026: quitar compras de la lista "Registrar abono" (compras a las que no se quiere abonar) y devolverlas.
+// Solo marca la compra con noAbonar: no cambia montos, abonos ni Gasto mensual. Lo que estaba escrito o marcado en el
+// formulario se conserva al volver a dibujar.
+function abConservar(b,cambio){const f=b.closest('form')||document.querySelector('form[data-form="abono2"]');
+  const st=f?{v:['periodo','monto','nota'].map(k=>f.elements[k]&&f.elements[k].value),auto:f.elements.monto&&f.elements.monto.dataset.auto,
+    ck:[...f.querySelectorAll('input[name="compraId"]:checked')].map(c=>c.value),sc:(f.querySelector('.pick')||{}).scrollTop||0}:null;
+  cambio();commit();
+  setTimeout(()=>{const g=document.querySelector('form[data-form="abono2"]');if(!g||!st)return; // corre después del render de commit()
+    ['periodo','monto','nota'].forEach((k,i)=>{if(g.elements[k]&&st.v[i]!=null)g.elements[k].value=st.v[i]});
+    if(g.elements.monto)g.elements.monto.dataset.auto=st.auto||'';
+    g.querySelectorAll('input[name="compraId"]').forEach(c=>c.checked=st.ck.includes(c.value));
+    const p=g.querySelector('.pick');if(p)p.scrollTop=st.sc;abResumen(g)},0)}
+ACT.abQuitar=(d,b)=>{const c=compra1(d.id)||compraC(d.id);if(!c)return;
+  abConservar(b,()=>{c.noAbonar=true});toast(`"${c.motivo||c.item}" se quitó de la lista de abonos. Puedes devolverla desde "compras quitadas", bajo la lista.`)};
+ACT.abVolver=(d,b)=>{const c=compra1(d.id)||compraC(d.id);if(!c)return;
+  abConservar(b,()=>{delete c.noAbonar});toast(`"${c.motivo||c.item}" volvió a la lista de abonos.`)};
+ACT.abVerQuit=(d,b)=>abConservar(b,()=>{U.abVerQuit=!U.abVerQuit});
 // en el formulario de compra, los campos de cuotas aparecen solo si hay más de 1 cuota
 document.addEventListener('input',e=>{const t=e.target;if(t.name==='cuotas'&&t.form&&t.form.dataset.form==='compra2'){const s=t.form.querySelector('.solo-cuotas');if(s)s.style.display=(+t.value>1)?'':'none';U.compCuotas=+t.value||1}});
 // fecha de corte: al cambiar la fecha o la tarjeta, se propone el mes (y la 1ª cuota en ese mismo mes) y se explica el cálculo
