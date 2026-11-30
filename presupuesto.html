@@ -201,6 +201,11 @@ select.selcompra{width:100%;max-width:100%;text-overflow:ellipsis}
 .pick label .f{flex:none;color:var(--neg);font-variant-numeric:tabular-nums;font-size:12px}
 .pick label:has(input:checked){background:var(--accent-soft)}
 .pick .vacia{padding:10px;color:var(--muted);font-size:12.5px}
+.pick-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pick-h .btn{padding:2px 9px;font-size:11.5px}
+.pick-sum{margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--accent-soft);color:var(--text);font-size:12.5px;display:flex;justify-content:space-between;gap:8px}
+.pick-sum[hidden]{display:none}
+.pick-sum b{font-variant-numeric:tabular-nums}
 /* diálogo simple */
 .dlg-fondo{position:fixed;inset:0;z-index:85;background:rgba(10,12,20,.5);display:flex;align-items:center;justify-content:center;padding:20px;animation:spFade .18s ease}
 .dlg{background:var(--surface);color:var(--text);border-radius:18px;padding:22px 20px 16px;max-width:360px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.3);animation:qaSube .22s cubic-bezier(.2,.8,.2,1)}
@@ -1149,18 +1154,21 @@ function vAbonos(){
     <div class="card"><div class="card-h"><h2>Registrar abono</h2></div>
       <form data-form="abono2" class="formrow">
         <label>Mes<input type="month" name="periodo" value="${curPer()}" required></label>
-        <div style="flex:1 1 100%;min-width:0;font-size:12px;color:var(--text-2)">Compra <span class="muted">(falta por abonar a la derecha)</span>
-          <div class="pick" role="radiogroup" aria-label="Compra">
-          ${opc1.length?`<div class="g">Sin cuotas</div>${opc1.map(a=>{const f=a.monto-abonadoDe(a.id);return `<label><input type="radio" name="compraId" value="${a.id}" data-falta="${f}" data-ch="abSel" required><span class="d"><small>${perShort(a.periodo)}</small>${esc(a.motivo)}</span><span class="f">${money(f)}</span></label>`}).join('')}`:''}
-          ${opcC.length?`<div class="g">En cuotas</div>${opcC.map(({c,i})=>`<label><input type="radio" name="compraId" value="${c.id}" data-falta="${i.falta}" data-ch="abSel" required><span class="d">${esc(c.item)}</span><span class="f">${money(i.falta)}</span></label>`).join('')}`:''}
+        <div style="flex:1 1 100%;min-width:0;font-size:12px;color:var(--text-2)">
+          <div class="pick-h"><span>Compras <span class="muted">(puedes marcar varias · falta por abonar a la derecha)</span></span>
+            ${opc1.length+opcC.length>1?'<button type="button" class="btn sm" data-act="abTodas">Marcar todas</button>':''}</div>
+          <div class="pick" role="group" aria-label="Compras">
+          ${opc1.length?`<div class="g">Sin cuotas</div>${opc1.map(a=>{const f=a.monto-abonadoDe(a.id);return `<label><input type="checkbox" name="compraId" value="${a.id}" data-falta="${f}" data-ch="abSel"><span class="d"><small>${perShort(a.periodo)}</small>${esc(a.motivo)}</span><span class="f">${money(f)}</span></label>`}).join('')}`:''}
+          ${opcC.length?`<div class="g">En cuotas</div>${opcC.map(({c,i})=>`<label><input type="checkbox" name="compraId" value="${c.id}" data-falta="${i.falta}" data-ch="abSel"><span class="d">${esc(c.item)}</span><span class="f">${money(i.falta)}</span></label>`).join('')}`:''}
           ${opc1.length||opcC.length?'':'<div class="vacia">No hay compras por abonar.</div>'}
-          <div class="g">Otro</div><label><input type="radio" name="compraId" value="_ninguna" data-ch="abSel" required><span class="d">Sin compra asociada</span></label>
-          </div></div>
+          <div class="g">Otro</div><label><input type="checkbox" name="compraId" value="_ninguna" data-ch="abSel"><span class="d">Sin compra asociada</span></label>
+          </div>
+          <div class="pick-sum" hidden></div></div>
         <label>Monto<input type="text" inputmode="numeric" class="num" name="monto" style="width:110px" required></label>
         <label style="flex:1;min-width:100px">Nota<input type="text" name="nota"></label>
         <button class="btn primary" type="submit">Abonar</button>
       </form>
-      <div class="note">El abono queda conectado a la compra y se ve también en ${esc(vt('compras'))}.</div>
+      <div class="note">El abono queda conectado a la compra y se ve también en ${esc(vt('compras'))}. Si marcas varias compras, el monto propuesto es la suma de lo que les falta y cada una recibe su parte; si abonas menos, se completan en el orden de la lista.</div>
     </div>
     <div class="card"><div class="card-h"><h2>Retiros para pagar</h2><input type="month" value="${per}" data-ch="abPer2" aria-label="Mes"></div>
       <div class="small muted" style="margin-bottom:6px">Compras sin cuotas de ${perLabel(per)}</div>
@@ -2013,10 +2021,19 @@ Object.assign(FORM,{
     const dest=tcActivo()&&(n===1?per:inicio)>=tcDesde()?(n===1?` · se suma en ${vt('presupuesto')} de ${perLabel(per)}`:` · 1ª cuota en ${vt('presupuesto')} de ${perLabel(inicio)}`):` · registrada en ${perLabel(per)}`;
     toast(`${ed?'Compra actualizada':'Compra agregada'}: ${motivo} · ${money(mto)}${n>1?` en ${n} cuotas`:''}${d.tarjeta?' · '+d.tarjeta:''}${dest}.${aviso}`);
     U.compEdit=null;U.compCuotas=null;commit()},
+  // 30-11-2026: se pueden marcar varias compras; el monto se reparte dando a cada una lo que le falta (en el orden de la lista)
   abono2:f=>{const d=Object.fromEntries(new FormData(f)),v=parseNum(d.monto);if(!v||Number.isNaN(v)||v<0){alert('Monto no válido');return}
-    if(!d.compraId){alert('Elige la compra a la que corresponde el abono.');return}
-    const id=d.compraId==='_ninguna'?null:d.compraId;
-    D.cuotas.movs.push(Object.assign({id:nid('b'),periodo:d.periodo,compraId:id,tipo:'abono',monto:v,nota:(d.nota||'').trim()},id&&compra1(id)?{uno:true}:{}));commit()},
+    const sel=[...f.querySelectorAll('input[name="compraId"]:checked')];
+    if(!sel.length){alert('Elige la compra (o las compras) a la que corresponde el abono.');return}
+    const nota=(d.nota||'').trim(),mov=(id,m)=>D.cuotas.movs.push(Object.assign({id:nid('b'),periodo:d.periodo,compraId:id,tipo:'abono',monto:m,nota},id&&compra1(id)?{uno:true}:{}));
+    if(sel.length===1){mov(sel[0].value==='_ninguna'?null:sel[0].value,v);commit();return}
+    const items=sel.filter(c=>c.value!=='_ninguna').map(c=>({id:c.value,f:+c.dataset.falta||0})),tot=sum(items,x=>x.f);
+    if(v>tot){alert(`El monto (${money(v)}) es mayor que lo que falta en las ${items.length} compras marcadas (${money(tot)}). Ajusta el monto o abona por separado.`);return}
+    let r=v,n=0,parcial=null;
+    items.forEach(x=>{const m=Math.min(x.f,r);if(m>0){mov(x.id,m);n++;r-=m;if(m<x.f)parcial=x.id}});
+    const sin=items.length-n;
+    toast(`Abono de ${money(v)} repartido en ${n} compra${n===1?'':'s'}${parcial?` · "${nombreCompra(parcial)}" queda con abono parcial`:''}${sin?` · no alcanzó para ${sin}`:''}.`);
+    commit()},
 });
 Object.assign(ACT,{
   compTab:d=>{U.compTab=d.t;U.compEdit=null;render()},
@@ -2043,8 +2060,18 @@ Object.assign(ACT,{
 Object.assign(CH,{abPer2:t=>{U.abPer2=t.value||null;render()},
   // al elegir la compra, propone como monto lo que le falta abonar
   // (lista compacta de radios) si el monto está vacío o era el propuesto antes, se reemplaza por lo que falta de la nueva compra
-  abSel:t=>{const m=t.form&&t.form.elements.monto;if(!m)return;const f=t.dataset.falta;
-    if(!m.value||m.value===m.dataset.auto){if(f){m.value=num(+f);m.dataset.auto=m.value}else{m.value='';m.dataset.auto=''}}}});
+  // (casillas, se pueden marcar varias) propone la suma de lo que falta de las compras marcadas
+  abSel:t=>{const f=t.form;if(!f)return;
+    if(t.checked)f.querySelectorAll('input[name="compraId"]').forEach(c=>{if(c!==t&&(t.value==='_ninguna'||c.value==='_ninguna'))c.checked=false});
+    abResumen(f)}});
+// actualiza el monto propuesto, el resumen "N compras · total" y el botón Marcar todas / Desmarcar
+function abResumen(f){const m=f.elements.monto,cks=[...f.querySelectorAll('input[name="compraId"]')].filter(c=>c.value!=='_ninguna');
+  const sel=cks.filter(c=>c.checked),tot=sum(sel,c=>+c.dataset.falta||0);
+  if(m&&(!m.value||m.value===m.dataset.auto)){if(tot){m.value=num(tot);m.dataset.auto=m.value}else{m.value='';m.dataset.auto=''}}
+  const s=f.querySelector('.pick-sum');if(s){s.hidden=sel.length<2;s.innerHTML=`<span>${sel.length} compras marcadas</span><span>falta en total <b>${money(tot)}</b></span>`}
+  const b=f.querySelector('[data-act="abTodas"]');if(b)b.textContent=cks.length&&sel.length===cks.length?'Desmarcar':'Marcar todas'}
+ACT.abTodas=(d,b)=>{const f=b.closest('form');if(!f)return;const cks=[...f.querySelectorAll('input[name="compraId"]')],reales=cks.filter(c=>c.value!=='_ninguna');
+  const todas=reales.every(c=>c.checked);cks.forEach(c=>c.checked=c.value==='_ninguna'?false:!todas);abResumen(f)};
 // en el formulario de compra, los campos de cuotas aparecen solo si hay más de 1 cuota
 document.addEventListener('input',e=>{const t=e.target;if(t.name==='cuotas'&&t.form&&t.form.dataset.form==='compra2'){const s=t.form.querySelector('.solo-cuotas');if(s)s.style.display=(+t.value>1)?'':'none';U.compCuotas=+t.value||1}});
 // fecha de corte: al cambiar la fecha o la tarjeta, se propone el mes (y la 1ª cuota en ese mismo mes) y se explica el cálculo
