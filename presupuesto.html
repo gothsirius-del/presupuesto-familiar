@@ -272,6 +272,48 @@ body:has(#fab:not([hidden])) main{padding-bottom:calc(96px + env(safe-area-inset
 @media (prefers-reduced-motion:reduce){.fx-moneda{display:none}.fe-anim .agua,.fe-anim .ola{animation:none}}
 /* compartir y menú personal */
 .vac-tabs{margin-bottom:14px}
+/* Vacaciones · Familiar (30-11-2026): formulario simple, historial en lista y opciones plegadas */
+.vac-form.editando{outline:2px solid var(--accent);outline-offset:-2px}
+.vac-mes{display:inline-flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-2);margin-bottom:12px}
+.vac-aps{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.vac-aps label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-2);font-weight:600;min-width:0}
+.vac-aps label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vac-aps label small{font-weight:400;color:var(--muted)}
+.vac-aps input{width:100%;font-size:16px;padding:9px 10px;text-align:right;font-variant-numeric:tabular-nums}
+.vac-aps input.bad{border-color:var(--neg)}
+.vac-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.vac-tot{font-size:13px;color:var(--text-2)}
+.vac-tot b{display:block;font-size:22px;color:var(--text);font-variant-numeric:tabular-nums}
+.vac-tot b.neg{color:var(--neg)}
+.vac-hist{display:flex;flex-direction:column}
+.vac-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:10px 6px;border-top:1px solid var(--border);border-radius:8px}
+.vac-row:first-child{border-top:0}
+.vac-row.sel{background:var(--surface-2)}
+.vac-row.nuevo{animation:vacNuevo 2.6s ease}
+@keyframes vacNuevo{0%,35%{background:color-mix(in srgb,var(--accent) 22%,transparent)}100%{background:transparent}}
+.vac-m b{font-size:14px}
+.vac-det{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--text-2);margin-top:2px}
+.vac-det b{font-size:12px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.vac-t{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vac-acc{display:flex;white-space:nowrap}
+.vac-mas{display:inline-block;margin-top:10px;font-size:13px}
+.vac-opc>summary{padding:2px 0}
+.vac-apl{display:flex;flex-direction:column;gap:6px}
+.vac-apl>div{display:flex;align-items:center;gap:10px}
+.vac-apl input{flex:1;min-width:0;max-width:240px}
+/* animación de abono de vacaciones: cielo, sol, nubes y avión */
+.fx-vac{background:linear-gradient(180deg,rgba(80,160,255,.30),rgba(255,200,110,.22));animation:fxFondo 2.9s ease forwards}
+.fx-vac .sol{position:absolute;right:10%;top:12%;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#ffd36a 0 46%,rgba(255,211,106,.35) 47% 60%,transparent 62%);animation:vacSol 2.9s ease forwards}
+.fx-vac .nube{position:absolute;left:-40%;top:var(--t);width:var(--w);height:calc(var(--w)*.34);background:#fff;border-radius:999px;opacity:.92;animation:vacNube var(--d) linear var(--wd) both}
+.fx-vac .nube::before{content:'';position:absolute;left:20%;bottom:30%;width:46%;height:150%;background:#fff;border-radius:50%}
+.fx-vac .avion{position:absolute;left:0;top:0;z-index:2;color:#1d6fe0;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));animation:vacVuela 2.3s cubic-bezier(.4,.05,.45,1) forwards}
+.fx-vac .avion svg{display:block;transform:rotate(72deg)}
+.fx-vac .vac-msg b{color:var(--accent)}
+.fx-vac .vac-msg i{font-style:normal;font-weight:650;color:var(--text)}
+@keyframes vacVuela{0%{transform:translate(-90px,72vh) rotate(-6deg)}55%{transform:translate(48vw,40vh) rotate(-10deg)}100%{transform:translate(112vw,6vh) rotate(-18deg)}}
+@keyframes vacNube{from{transform:translateX(0)}to{transform:translateX(180vw)}}
+@keyframes vacSol{0%{transform:scale(.3) rotate(0);opacity:0}25%{transform:scale(1) rotate(20deg);opacity:1}85%{opacity:1}100%{transform:scale(1.05) rotate(40deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.vac-row.nuevo{animation:none}.fx-vac .sol{animation:none}}
 .meta-bar{height:10px;border-radius:5px;background:var(--surface-2);overflow:hidden;margin:8px 0 6px}
 .meta-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--pos));border-radius:5px}
 .meta-dat{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--text-2)}
@@ -1181,7 +1223,7 @@ function vCompras(){
   const tcIni=e1?e1.tarjeta:ec?ec.tarjeta:(D.tarjetas.includes(U.abTC)?U.abTC:(D.tarjetas[0]||''));
   const fIni=ee?(ee.fecha||''):today();
   const pIni=e1?e1.periodo:ec?(ec.periodo||(ini&&ini.periodo)||ec.inicio):mesFact(fIni,tcIni);
-  const form=`<div class="card"><div class="card-h"><h2>${ee?'Editar compra':'Registrar compra'}</h2></div>
+  const form=`<div class="card"><div class="card-h"><h2>${ee?'Editar compra':'Registrar compra'}</h2>${ee?'<button type="button" class="x" data-act="compCancel" title="Cerrar sin guardar" aria-label="Cerrar sin guardar">✕</button>':''}</div>
     ${ee?'':avisoCorteHTML()}
     <form data-form="compra2" class="formrow">
       <label>Fecha<input type="date" name="fecha" value="${fIni}"></label>
@@ -1285,7 +1327,6 @@ function vAbonos(){
   const pers=[...new Set(movs.map(m=>m.periodo))].sort().reverse();
   return `<div class="kpis">
     ${kpi('Provisionado en '+esc(cuenta()),money(saldoAbonosTC()+saldoCuotas()),'sin cuotas '+money(saldoAbonosTC())+' · en cuotas '+money(saldoCuotas()))}
-    ${kpi('Abonado en '+perLabel(per),money(enMes('abono')),'&nbsp;')}
     ${kpi('Retirado en '+perLabel(per),money(enMes('retiro')),'&nbsp;')}
   </div>
   <div class="two">
@@ -1350,26 +1391,43 @@ function vVacaciones(){
 }
 function vVacFamiliar(){
   const V=D.vacaciones,ap=V.aportantes,ab=V.abonos;
+  // 30-11-2026: rediseño. Arriba un formulario simple "Registrar abono" (mes + monto de cada aportante, propone los del
+  // abono anterior, total en vivo); abajo el historial (más nuevo primero) con ✎ (carga el abono en el formulario) y ✕;
+  // aportantes, "Tú eres", compartir y nuevo período quedan en "Aportantes y opciones". Abono nuevo → animación (animVac).
   const tots=ap.map(p=>sum(ab,r=>r.montos[p.id])),yo=vacYo();
+  const ed=U.vacEdit?ab.find(r=>r.id===U.vacEdit):null,last=ab[ab.length-1];
+  const base=ed||last,val=p=>base&&base.montos[p.id]?num(base.montos[p.id]):'';
+  const hist=[...ab].reverse(),verN=U.vacTodos?hist.length:6;
+  const linea=r=>ap.filter(p=>r.montos[p.id]).map(p=>`<span>${esc(p.nombre)} <b class="${r.montos[p.id]<0?'neg':''}">${money(r.montos[p.id])}</b></span>`).join('')||'<span class="muted">sin montos</span>';
   return `<div class="kpis">
-    ${kpi('Total acumulado',money(totalVac()),ab.length+' abonos registrados')}
+    ${kpi('Total acumulado',money(totalVac()),ab.length+(ab.length===1?' abono':' abonos')+(last&&last.fecha?' · último '+perLabel(last.fecha):''))}
     ${ap.map((p,i)=>kpi(esc(p.nombre)+(p.id===yo?' <span class="pill auto">tú</span>':''),money(tots[i]),'')).join('')}
   </div>
-  <div class="card"><div class="card-h"><h2>Abonos del grupo familiar</h2>
-    <div class="rowgap"><button class="btn primary sm" data-act="addVac">+ Agregar abono</button><button class="btn sm" data-act="addAport">+ Aportante</button><button class="btn sm" data-act="vacCompartir">Compartir imagen</button><button class="btn sm danger" data-act="vacReset">Nuevo período…</button></div></div>
-    <div class="rowgap small" style="margin:-2px 0 10px;color:var(--text-2)">Tú eres <select data-ch="vacYo" style="padding:4px 8px">${ap.map(p=>`<option value="${p.id}" ${p.id===yo?'selected':''}>${esc(p.nombre)}</option>`).join('')}<option value="_ninguno" ${yo?'':'selected'}>— nadie —</option></select>
-      <span class="muted">${yo?`Tus aportes se suman como gasto en ${esc(vt('presupuesto'))} (categoría Ahorro) en el mes de cada abono.`:'Elige quién eres para sumar tus aportes como gasto.'}</span></div>
-    <details data-dk="vac-det" ${isOpen('vac-det',false)?'open':''}><summary><span class="t">Ver detalle</span><span class="m">${ab.length} abonos · total ${money(totalVac())}${ab.length&&ab[ab.length-1].fecha?' · último '+perLabel(ab[ab.length-1].fecha):''}</span></summary>
-    <div class="scroll" data-sk="vac"><table>
-      <thead><tr><th class="l">#</th><th class="l">Mes</th>${ap.map(p=>`<th><input class="name num" style="width:110px;text-align:right" type="text" value="${esc(p.nombre)}" data-ch="aportName" data-p="${p.id}" data-fk="ap:${p.id}"><button class="x" data-act="delAport" data-p="${p.id}" title="Quitar aportante">✕</button></th>`).join('')}<th>Total</th><th></th></tr></thead>
-      <tbody>${ab.map((r,ri)=>`<tr><td class="l muted">${ri+1}</td>
-        <td class="l"><input type="month" value="${r.fecha||''}" data-ch="vacFecha" data-r="${r.id}" style="padding:4px 6px"></td>
-        ${ap.map(p=>`<td><input class="cell" type="text" inputmode="numeric" value="${num(r.montos[p.id])}" data-ch="vacCell" data-r="${r.id}" data-p="${p.id}" data-col="${p.id}" data-fk="v:${r.id}:${p.id}"></td>`).join('')}
-        <td class="b">${money(vacFila(r))}</td><td><button class="x" data-act="delVac" data-r="${r.id}">✕</button></td></tr>`).join('')||`<tr><td colspan="${ap.length+4}" class="l empty">Sin abonos.</td></tr>`}</tbody>
-      <tfoot><tr><td class="l" colspan="2">Total</td>${tots.map(t=>`<td>${money(t)}</td>`).join('')}<td>${money(totalVac())}</td><td></td></tr></tfoot>
-    </table></div></details>
-    <div class="note">"+ Agregar abono" copia los montos del abono anterior; ajusta lo que cambie en el detalle. Para registrar un gasto de las vacaciones usa un monto negativo. Los abonos sin mes no se suman en ${esc(vt('presupuesto'))}.</div>
-  </div>`;
+  <div class="card vac-form${ed?' editando':''}"><div class="card-h"><h2>${ed?'Editar abono'+(ed.fecha?' de '+perLabel(ed.fecha):''):'Registrar abono'}</h2>${ed?'<button type="button" class="x" data-act="vacCancel" title="Cerrar sin guardar" aria-label="Cerrar sin guardar">✕</button>':''}</div>
+    ${ap.length?`<form data-form="vacAbono">
+      <label class="vac-mes">Mes<input type="month" name="fecha" value="${ed?ed.fecha||'':curPer()}" ${ed?'':'required'}></label>
+      <div class="vac-aps">${ap.map(p=>`<label><span>${esc(p.nombre)}${p.id===yo?' <small>(tú)</small>':''}</span><input type="text" inputmode="numeric" class="num" name="m_${p.id}" value="${val(p)}" placeholder="0" autocomplete="off"></label>`).join('')}</div>
+      <div class="vac-pie"><span class="vac-tot">Total <b data-vactot>${money(sum(ap,p=>base?base.montos[p.id]:0))}</b></span>
+        <span class="rowgap">${ed?'':`<button type="button" class="btn sm" data-act="vacLimpiar">Limpiar</button>`}<button class="btn primary" type="submit">${ed?'Guardar cambios':'Registrar abono'}</button></span></div>
+      <div class="small muted" style="margin-top:8px">${ed?'Cambia los montos y guarda.':last?'Te propone los montos del último abono: cambia solo lo que sea distinto.':'Escribe cuánto aporta cada uno este mes.'} Para un gasto de las vacaciones usa un monto negativo (ej. -120.000).</div>
+    </form>`:`<div class="empty">Primero agrega a quienes aportan.</div><button class="btn primary sm" data-act="addAport">+ Aportante</button>`}
+  </div>
+  <div class="card"><div class="card-h"><h2>Abonos</h2>${ab.length?'<button class="btn sm" data-act="vacCompartir">Compartir imagen</button>':''}</div>
+    ${hist.length?`<div class="vac-hist">${hist.slice(0,verN).map(r=>`<div class="vac-row${r.id===U._vacNuevo?' nuevo':''}${r.id===U.vacEdit?' sel':''}">
+      <div class="vac-m"><b>${r.fecha?perLabel(r.fecha):'Sin mes'}</b><div class="vac-det">${linea(r)}</div></div>
+      <div class="vac-t ${vacFila(r)<0?'neg':''}">${money(vacFila(r))}</div>
+      <div class="vac-acc"><button class="x" data-act="vacEdit" data-r="${r.id}" title="Editar" aria-label="Editar abono">✎</button><button class="x" data-act="delVac" data-r="${r.id}" title="Eliminar" aria-label="Eliminar abono">✕</button></div></div>`).join('')}</div>
+      ${hist.length>6?`<button type="button" class="lnk vac-mas" data-act="vacTodos">${U.vacTodos?'Ver menos':`Ver los ${hist.length-6} anteriores`}</button>`:''}`
+    :'<div class="empty">Aún no hay abonos. Registra el primero arriba.</div>'}
+    ${ab.some(r=>!r.fecha)?`<div class="note">Los abonos "Sin mes" no se suman en ${esc(vt('presupuesto'))}; ponles mes con ✎ si quieres.</div>`:''}
+  </div>
+  <details class="card vac-opc" data-dk="vac-opc" ${isOpen('vac-opc',!ap.length)?'open':''}><summary><span class="t">Aportantes y opciones</span><span class="m">${ap.length} aportantes${yo?' · tú: '+esc((ap.find(p=>p.id===yo)||{}).nombre||''):''}</span></summary>
+    <div class="inner">
+      <div class="rowgap small" style="margin-bottom:10px;color:var(--text-2)">Tú eres <select data-ch="vacYo" style="padding:4px 8px">${ap.map(p=>`<option value="${p.id}" ${p.id===yo?'selected':''}>${esc(p.nombre)}</option>`).join('')}<option value="_ninguno" ${yo?'':'selected'}>— nadie —</option></select>
+        <span class="muted">${yo?`Tus aportes se suman como gasto en ${esc(vt('presupuesto'))} (categoría Ahorro) en el mes de cada abono.`:'Elige quién eres para sumar tus aportes como gasto.'}</span></div>
+      <div class="vac-apl">${ap.map((p,i)=>`<div><input class="name" type="text" value="${esc(p.nombre)}" data-ch="aportName" data-p="${p.id}" data-fk="ap:${p.id}" aria-label="Nombre del aportante"><span class="muted small">${money(tots[i])}</span><button class="x" data-act="delAport" data-p="${p.id}" title="Quitar aportante" aria-label="Quitar aportante">✕</button></div>`).join('')}</div>
+      <div class="rowgap" style="margin-top:10px"><button class="btn sm" data-act="addAport">+ Aportante</button><button class="btn sm danger" data-act="vacReset">Nuevo período…</button></div>
+    </div></details>`;
 }
 /* ---------- Vacaciones · Personal: metas de ahorro propias (D.personal.metas: {id,nombre,objetivo,fecha 'AAAA-MM',abonos:[{id,fecha,monto,nota}]}) ---------- */
 const PER=()=>{const p=D.personal||(D.personal={metas:[]});p.metas=p.metas||[];return p};
@@ -1634,7 +1692,7 @@ function vConfig(){
 function ask(msg,def=''){const r=prompt(msg,def);return r==null?null:r.trim()}
 function askNum(msg,def){const r=prompt(msg,def==null?'':nf.format(def));if(r==null)return null;const v=parseNum(r);if(v==null||isNaN(v)){alert('Monto no válido');return null}return v}
 const ACT={
-  go:d=>{if(d.v!==U.view){U.view=d.v;hsPush()}U.abEdit=null;U.cuEdit=null;render();window.scrollTo(0,0)},
+  go:d=>{if(d.v!==U.view){U.view=d.v;hsPush()}U.abEdit=null;U.cuEdit=null;U.vacEdit=null;render();window.scrollTo(0,0)},
   goCat:d=>{U.view='presupuesto';hsPush();U.cat=d.c;U.gmMes=U.mes;U.gmTodo=false;U.gmEdit=null;render();window.scrollTo(0,0)}, // abre la cuenta en el mismo mes que se veía en Resumen
   selCat:d=>{U.cat=d.c;render()},
   addCat:()=>{const n=ask('Nombre de la nueva categoría:');if(!n)return;const c={id:nid('c'),nombre:n,items:[{id:nid('i'),nombre:n,v:Array(12).fill(null)}]};yearCats(U.anio).push(c);U.cat=c.id;commit()},
@@ -1671,7 +1729,12 @@ const ACT={
     if(!confirm(`¿Quitar a "${p.nombre}"${t?` y sus abonos (${money(t)})`:''}?`))return;V.aportantes.splice(V.aportantes.indexOf(p),1);V.abonos.forEach(r=>delete r.montos[p.id]);commit()},
   addVac:()=>{const V=D.vacaciones,last=V.abonos[V.abonos.length-1];const m={};V.aportantes.forEach(p=>m[p.id]=last?last.montos[p.id]||0:0);
     V.abonos.push({id:nid('v'),fecha:last&&last.fecha?perAdd(last.fecha,1):curPer(),montos:m});commit()},
-  delVac:d=>{const V=D.vacaciones,r=V.abonos.find(x=>x.id===d.r);if(!confirm(`¿Eliminar este abono de ${money(vacFila(r))}?`))return;V.abonos.splice(V.abonos.indexOf(r),1);commit()},
+  delVac:d=>{const V=D.vacaciones,r=V.abonos.find(x=>x.id===d.r);if(!confirm(`¿Eliminar este abono de ${money(vacFila(r))}${r.fecha?' ('+perLabel(r.fecha)+')':''}?`))return;V.abonos.splice(V.abonos.indexOf(r),1);if(U.vacEdit===r.id)U.vacEdit=null;commit()},
+  // 30-11-2026 Vacaciones rediseñado: ✎ carga el abono en el formulario de arriba; ✕ del formulario lo cierra sin guardar
+  vacEdit:d=>{U.vacEdit=d.r;render();const f=document.querySelector('.vac-form');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})},
+  vacCancel:()=>{U.vacEdit=null;render()},
+  vacLimpiar:()=>{const f=document.querySelector('form[data-form="vacAbono"]');if(!f)return;f.querySelectorAll('input[name^="m_"]').forEach(i=>i.value='');vacTotal(f);const i=f.querySelector('input[name^="m_"]');if(i)i.focus()},
+  vacTodos:()=>{U.vacTodos=!U.vacTodos;render()},
   vacReset:()=>{if(!confirm('Esto borra todos los abonos de vacaciones para empezar un período nuevo (los aportantes se mantienen). Te recomiendo descargar un respaldo antes. ¿Continuar?'))return;D.vacaciones.abonos=[];commit()},
   addFondo:()=>{const n=ask('Nombre del fondo (ej. Bono, Ahorro auto):');if(!n)return;const v=askNum('Monto guardado:',null);if(v==null)return;D.fondos.push({id:nid('f'),nombre:n,monto:v});commit()},
   delFondo:d=>{const f=D.fondos.find(x=>x.id===d.f);if(!confirm(`¿Quitar "${f.nombre}" (${money(f.monto)})?`))return;D.fondos.splice(D.fondos.indexOf(f),1);commit()},
@@ -2263,6 +2326,23 @@ ACT.abVolver=(d,b)=>{const c=compra1(d.id)||compraC(d.id);if(!c)return;
   abConservar(b,()=>{delete c.noAbonar});toast(`"${c.motivo||c.item}" volvió a la lista de abonos.`)};
 ACT.abVerQuit=(d,b)=>abConservar(b,()=>{U.abVerQuit=!U.abVerQuit});
 // en el formulario de compra, los campos de cuotas aparecen solo si hay más de 1 cuota
+// Vacaciones: total del abono en vivo mientras se escriben los montos
+const vacNum=s=>parseNum(String(s||'').replace(/[−–]/g,'-'));
+function vacTotal(f){const o=f.querySelector('[data-vactot]');if(!o)return;let t=0,mal=false;
+  f.querySelectorAll('input[name^="m_"]').forEach(i=>{const v=vacNum(i.value);if(Number.isNaN(v)){mal=true;i.classList.add('bad')}else{i.classList.remove('bad');t+=v||0}});
+  o.textContent=mal?'revisa los montos':money(t);o.classList.toggle('neg',mal||t<0)}
+document.addEventListener('input',e=>{const t=e.target;if(t.form&&t.form.dataset.form==='vacAbono')vacTotal(t.form)});
+FORM.vacAbono=f=>{const V=D.vacaciones,E=f.elements,m={};let bad=null;
+  V.aportantes.forEach(p=>{const i=E['m_'+p.id],v=vacNum(i&&i.value);if(Number.isNaN(v))bad=bad||i;m[p.id]=v||0});
+  if(bad){alert('Revisa el monto de '+(bad.closest('label').querySelector('span').textContent)+'.');bad.focus();return}
+  const tot=sum(V.aportantes,p=>m[p.id]),fecha=E.fecha.value;
+  if(U.vacEdit){const r=V.abonos.find(x=>x.id===U.vacEdit);if(r){r.montos=m;r.fecha=fecha}U.vacEdit=null;toast(`Abono actualizado: ${money(tot)}${fecha?' · '+perLabel(fecha):''}.`);commit();return}
+  if(!V.aportantes.some(p=>m[p.id])){alert('Escribe el monto de al menos un aportante.');return}
+  if(!/^\d{4}-\d{2}$/.test(fecha)){alert('Elige el mes del abono.');E.fecha.focus();return}
+  const antes=totalVac(),id=nid('v');V.abonos.push({id,fecha,montos:m});
+  U._vacNuevo=id;U.vacTodos=U.vacTodos||false;commit();
+  if(tot>0)animVac(tot,antes,antes+tot);else toast(`Gasto de vacaciones registrado: ${money(tot)} · ${perLabel(fecha)}.`);
+  setTimeout(()=>{if(U._vacNuevo===id)U._vacNuevo=null},4000)};
 document.addEventListener('input',e=>{const t=e.target;if(t.name==='cuotas'&&t.form&&t.form.dataset.form==='compra2'){const s=t.form.querySelector('.solo-cuotas');if(s)s.style.display=(+t.value>1)?'':'none';U.compCuotas=+t.value||1}});
 // fecha de corte: al cambiar la fecha o la tarjeta, se propone el mes (y la 1ª cuota en ese mismo mes) y se explica el cálculo
 function corteActualizar(f){
@@ -2421,6 +2501,20 @@ function animFondo(monto,total,meta){
   document.body.appendChild(fx);vibrar(15);setTimeout(()=>fx.remove(),2700);
 }
 
+// Vacaciones (30-11-2026): un avión cruza el cielo entre nubes, sale el sol y el total sube contando hasta el nuevo monto
+function animVac(monto,antes,despues,donde){
+  const fx=document.createElement('div');fx.className='fx fx-vac';fx.setAttribute('aria-hidden','true');
+  const quieto=sinMovimiento();
+  const nubes=quieto?'':[[18,120,2.6],[46,170,3.1],[70,100,2.4]].map(([t,w,d],i)=>`<span class="nube" style="--t:${t}%;--w:${w}px;--d:${d}s;--wd:${(i*.12).toFixed(2)}s"></span>`).join('');
+  const avion=quieto?'':`<span class="avion"><svg viewBox="0 0 24 24" width="56" height="56"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></span>`;
+  fx.innerHTML=`<span class="sol"></span>${nubes}${avion}<div class="fx-msg vac-msg"><b>+${money(monto)}</b><span>${esc(donde||vt('vacaciones'))} · total <i data-cuenta>${money(antes)}</i></span></div>`;
+  document.body.appendChild(fx);vibrar(18);
+  const el=fx.querySelector('[data-cuenta]'),t0=performance.now(),dur=quieto?1:1300;
+  const paso=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=money(Math.round(antes+(despues-antes)*e));if(k<1)requestAnimationFrame(paso)};
+  setTimeout(()=>requestAnimationFrame(paso),350);
+  setTimeout(()=>fx.remove(),3000);
+}
+
 /* ================= compartir como imagen (WhatsApp, correo…) =================
    Dibuja una tarjeta en un <canvas> y la comparte con navigator.share (archivos); si el navegador no puede, la descarga como PNG. */
 async function compartirImagen({titulo,sub,filas,total,pie,archivo}){
@@ -2490,7 +2584,8 @@ Object.assign(FORM,{
   metaNueva:f=>{const d=Object.fromEntries(new FormData(f)),v=parseNum(d.objetivo);if(!v||Number.isNaN(v)||v<0){alert('Monto no válido');return}
     PER().metas.push({id:nid('g'),nombre:d.nombre.trim(),objetivo:v,fecha:d.fecha||null,abonos:[]});commit()},
   metaAbono:f=>{const d=Object.fromEntries(new FormData(f)),v=parseNum(d.monto);if(!v||Number.isNaN(v)){alert('Monto no válido');return}
-    const m=PER().metas.find(x=>x.id===f.dataset.m);m.abonos.push({id:nid('h'),fecha:d.fecha,monto:v,nota:''});commit();
+    const m=PER().metas.find(x=>x.id===f.dataset.m),antes=metaAhorrado(m);m.abonos.push({id:nid('h'),fecha:d.fecha,monto:v,nota:''});commit();
+    if(v>0)animVac(v,antes,antes+v,m.nombre); // misma animación que Vacaciones · Familiar
     if(v>0)toast(`Abono de ${money(v)} a "${m.nombre}" · se suma como gasto de ${perLabel(d.fecha.slice(0,7))}`)},
   feConfig:f=>{const d=Object.fromEntries(new FormData(f)),e=FE();
     const t=d.tasa?parseFloat(String(d.tasa).replace(',','.')):null;if(d.interes&&!(t>0)){alert('Ingresa la tasa de interés (ej. 4,5).');return}
