@@ -740,6 +740,13 @@ function migrar(o){
     o.abonosV2=true;cambio=true;
   }
   if(migrarResto(o))cambio=true;
+  // 30-11-2026: cada abono/retiro conectado a una compra sin cuotas debe tener uno:true (y uno en cuotas, no).
+  // Sin esa marca la fila de la compra mostraba el abono, pero el total "Abonado" del mes no lo sumaba
+  // y el saldo provisionado lo contaba como de compras en cuotas.
+  const ids1=new Set((o.abonosTC||[]).map(a=>a.id)),idsC=new Set(o.cuotas.compras.map(c=>c.id));
+  o.cuotas.movs.forEach(m=>{if(!m.compraId)return;
+    if(ids1.has(m.compraId)&&!m.uno){m.uno=true;cambio=true}
+    else if(idsC.has(m.compraId)&&m.uno){delete m.uno;cambio=true}});
   // 29-11-2026: compras con tarjeta en Gasto mensual (o es siempre D)
   o.cfg=o.cfg||{};
   if(!o.cfg.tcDesde){o.cfg.tcDesde=TC_DESDE_DEF;cambio=true}
