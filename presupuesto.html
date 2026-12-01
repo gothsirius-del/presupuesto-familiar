@@ -199,6 +199,8 @@ select.selcompra{width:100%;max-width:100%;text-overflow:ellipsis}
 .qa-fab:active{transform:scale(.97)}
 .qa-fab:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .qa-fab[hidden],.qa-fondo[hidden],.qa-toast[hidden]{display:none}
+/* con el botón flotante visible (Resumen y Compras) queda espacio abajo para que no tape lo último de la página */
+body:has(#fab:not([hidden])) main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 /* aviso de fecha de corte (primeras 3 compras) e info de corte bajo el formulario */
 .aviso-corte{position:relative;display:flex;gap:10px;align-items:flex-start;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 34px 10px 12px;margin:0 0 12px;font-size:13px;line-height:1.4}
 .aviso-x{all:unset;position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:7px;text-align:center;line-height:26px;font-size:13px;cursor:pointer;color:inherit;opacity:.75}
@@ -1137,6 +1139,18 @@ function mesSinCuotas(p){
   const pag=cs.filter(pagada1),compP=comp-sum(pag,a=>a.monto),abP=ab-sum(pag,a=>abonadoDe(a.id));
   return{cs,comprado:comp,abonado:ab,retirado:ret,pendiente:ab-ret,falta:Math.max(0,compP-abP),pagadas:pag.length};
 }
+// 30-11-2026: retiros de compras sin cuotas, compra por compra (Abonos → Retiros para pagar).
+// Los retiros nuevos llevan compraId; los antiguos del mes (sin compraId) se reparten en orden entre las compras
+// y después cubren los abonos sueltos del mes. pend = abonado que aún no se retira.
+function retiros1(p){
+  const s=mesSinCuotas(p),u=D.cuotas.movs.filter(m=>m.uno&&m.periodo===p);
+  let libre=sum(u.filter(m=>m.tipo==='retiro'&&!m.compraId),m=>m.monto);
+  const filas=s.cs.map(a=>{const ab=abonadoDe(a.id),own=sum(u.filter(m=>m.tipo==='retiro'&&m.compraId===a.id),m=>m.monto);
+    const x=Math.min(libre,Math.max(0,ab-own));libre-=x;return{a,ab,ret:own+x,pend:Math.max(0,ab-own-x)}});
+  const sueltos=sum(u.filter(m=>m.tipo==='abono'&&!m.compraId),m=>m.monto);
+  const sPend=Math.max(0,sueltos-libre);
+  return{s,filas,sueltos,sRet:sueltos-sPend,sPend,pend:sum(filas,f=>f.pend)+sPend};
+}
 const corto=(s,n=24)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
 // Abono repartido entre las cuotas: lo provisionado de cada cuota es proporcional a su valor
 // (reservado × valor de la cuota ÷ deuda restante), sin pasar del valor de la cuota.
@@ -1242,12 +1256,12 @@ function vCompras(){
     ${kpi('Falta abonar',money(mesAct.falta+sum(cs,x=>x.i.falta)),'compras aún no provisionadas')}
   </div>
   <div class="chips"><button class="chip ${tab==='uno'?'on':''}" data-act="compTab" data-t="uno">Sin cuotas</button><button class="chip ${tab==='cuotas'?'on':''}" data-act="compTab" data-t="cuotas">En cuotas (${activas.length})</button><button class="chip ${tab==='subs'?'on':''}" data-act="compTab" data-t="subs">Suscripciones (${subsAct.length})</button></div>
-  ${tab==='subs'?formSubs:form}${lista}`;
+  ${tab==='subs'?formSubs:ee?form:''}${lista}`;
 }
 
 /* ---------- Abonos (provisión: abonos y retiros) ---------- */
 function vAbonos(){
-  const per=U.abPer2||curPer(),s1=mesSinCuotas(per);
+  const per=U.abPer2||curPer(),r1=retiros1(per),s1=r1.s;
   const cs=D.cuotas.compras.map(c=>({c,i:compraInfo(c)})),due=cs.filter(x=>cuotaEnPer(x.c,per));
   const pendC=due.filter(x=>!cuotaRetirada(x.c,per)),duePend=sum(pendC,x=>provCuota(x.c,per));
   const enMes=t=>sum(D.cuotas.movs.filter(m=>m.periodo===per&&m.tipo===t),m=>m.monto);
@@ -1290,9 +1304,15 @@ function vAbonos(){
       <div class="note">El abono queda conectado a la compra y se ve también en ${esc(vt('compras'))}. Si marcas varias compras, el monto propuesto es la suma de lo que les falta y cada una recibe su parte; si abonas menos, se completan en el orden de la lista.</div>
     </div>
     <div class="card"><div class="card-h"><h2>Retiros para pagar</h2><input type="month" value="${per}" data-ch="abPer2" aria-label="Mes"></div>
-      <div class="small muted" style="margin-bottom:6px">Compras sin cuotas de ${perLabel(per)}</div>
-      <div class="rowgap" style="justify-content:space-between;margin-bottom:14px"><span>Abonado ${money(s1.abonado)} · retirado ${money(s1.retirado)}</span>
-        ${s1.pendiente>0?`<button class="btn sm primary" data-act="abRetiro" data-p="${per}">Registrar retiro de ${money(s1.pendiente)}</button>`:s1.abonado?'<span class="pill ok">Retirado</span>':''}</div>
+      <div class="small muted" style="margin-bottom:6px">Compras sin cuotas de ${perLabel(per)} · abonado ${money(s1.abonado)} · retirado ${money(s1.retirado)}</div>
+      ${r1.filas.length||r1.sueltos?`<table class="retc"><tbody>${r1.filas.map(({a,ab,ret,pend})=>`<tr><td class="l">${esc(a.motivo)}<div class="small muted">${a.tarjeta?esc(a.tarjeta)+' · ':''}compra ${money(a.monto)}</div>${per<tcDesde()?'':pagada1(a)?'<div class="small pos">✓ pagada</div>':`<div class="small muted">por pagar · márcala ✓ en ${esc(vt('presupuesto'))}</div>`}</td>
+          <td>${ab?`<span class="small muted">abonado</span><div class="${ab<a.monto&&!pagada1(a)?'neg':''}">${money(ab)}</div>`:''}</td>
+          <td>${pend>0?`<button class="btn sm" data-act="ret1" data-id="${a.id}">Retirar ${money(pend)}</button>${ret?`<div class="small muted">ya retirado ${money(ret)}</div>`:''}`:ret?`<span class="pill ok">Retirado ${money(ret)}</span>`:'<span class="small muted">sin abono</span>'}</td></tr>`).join('')}
+        ${r1.sueltos?`<tr><td class="l">Abonos sin compra asociada</td><td><span class="small muted">abonado</span><div>${money(r1.sueltos)}</div></td>
+          <td>${r1.sPend>0?`<button class="btn sm" data-act="ret1" data-id="_sueltos">Retirar ${money(r1.sPend)}</button>`:`<span class="pill ok">Retirado ${money(r1.sRet)}</span>`}</td></tr>`:''}</tbody></table>
+        ${r1.pend>0&&r1.filas.filter(f=>f.pend>0).length+(r1.sPend>0?1:0)>1?`<button class="btn sm primary" data-act="abRetiro" data-p="${per}" style="margin-top:10px">Retirar todas las pendientes (${money(r1.pend)})</button>`:''}`
+        :'<div class="empty" style="padding:4px 0">No hay compras sin cuotas este mes.</div>'}
+      <div style="height:14px"></div>
       <div class="small muted" style="margin-bottom:6px">Cuotas de ${perLabel(per)}</div>
       ${due.length?`<table class="retc"><tbody>${due.map(({c})=>{const k=cuotaN(c,per),ok=cuotaRetirada(c,per);
         const v=valorCuotaK(c,k),pv=ok?0:provCuota(c,per);
@@ -2184,8 +2204,15 @@ Object.assign(ACT,{
   compAbono:d=>{const a=compra1(d.id),c=a?null:compraC(d.id),falta=a?falta1(a):compraInfo(c).falta;
     const v=askNum(`Abono para "${a?a.motivo:c.item}":`,falta||null);if(v==null||v<=0)return;
     D.cuotas.movs.push(Object.assign({id:nid('b'),periodo:curPer(),compraId:d.id,tipo:'abono',monto:v,nota:''},a?{uno:true}:{}));commit()},
-  abRetiro:d=>{const s=mesSinCuotas(d.p);const v=askNum(`Monto retirado de ${cuenta()} para pagar las compras sin cuotas de ${perLabel(d.p)}:`,s.pendiente);if(v==null||v<=0)return;
-    D.cuotas.movs.push({id:nid('b'),periodo:d.p,compraId:null,uno:true,tipo:'retiro',monto:v,nota:''});commit()},
+  // retirar todas las pendientes sin cuotas del mes: se reparte compra por compra (lo que sobre queda como retiro del mes)
+  abRetiro:d=>{const r=retiros1(d.p);const v=askNum(`Monto retirado de ${cuenta()} para pagar las compras sin cuotas de ${perLabel(d.p)}:`,r.pend);if(v==null||v<=0)return;
+    let resto=v;const mv=(id,m)=>D.cuotas.movs.push({id:nid('b'),periodo:d.p,compraId:id,uno:true,tipo:'retiro',monto:m,nota:''});
+    r.filas.forEach(f=>{const x=Math.min(resto,f.pend);if(x>0){mv(f.a.id,x);resto-=x}});
+    if(resto>0)mv(null,resto);commit()},
+  // retiro de una compra sin cuotas (o de los abonos sueltos del mes): solo indica cuánto sacar; no la deja pagada
+  ret1:d=>{const per=U.abPer2||curPer(),r=retiros1(per),f=r.filas.find(x=>x.a.id===d.id),pend=f?f.pend:r.sPend;
+    const v=askNum(`Monto retirado de ${cuenta()} para "${f?f.a.motivo:'abonos sin compra asociada'}":`,pend);if(v==null||v<=0)return;
+    D.cuotas.movs.push({id:nid('b'),periodo:per,compraId:f?f.a.id:null,uno:true,tipo:'retiro',monto:v,nota:''});commit()},
   // el retiro de una cuota es lo provisionado para esa cuota (el abono repartido entre las cuotas)
   retCuota:d=>{const c=compraC(d.c),per=U.abPer2||curPer(),pv=provCuota(c,per),v=valorCuotaPer(c,per);
     D.cuotas.movs.push({id:nid('b'),periodo:per,compraId:c.id,tipo:'retiro',monto:pv,nota:pv<v?`cuota ${money(v)}, provisionado ${money(pv)}`:''});commit()},
@@ -2300,13 +2327,16 @@ Object.assign(ACT,{
 
 /* ================= compra rápida con tarjeta (botón flotante en Resumen) =================
    Usa el mismo guardado que el formulario de Compras (FORM.compra2): sin cuotas → D.abonosTC; en cuotas → D.cuotas.compras. */
-function qaFabVisible(){const f=document.getElementById('fab');if(!f)return;const ver=U.view==='resumen'&&!bloqueada();f.hidden=!ver;if(!ver)qaCerrar(false)}
+// 30-11-2026: el botón flotante "+ Compra" está en Resumen y en Compras (Compras ya no tiene el cuadro "Registrar compra";
+// el cuadro solo aparece al editar con ✎, y ahí están Primera cuota / Valor cuota / Valor 1ª cuota)
+function qaFabVisible(){const f=document.getElementById('fab');if(!f)return;const ver=(U.view==='resumen'||U.view==='compras')&&!bloqueada();f.hidden=!ver;if(!ver)qaCerrar(false)}
 let qaToastT=null;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.hidden=false;clearTimeout(qaToastT);qaToastT=setTimeout(()=>{t.hidden=true},3200)}
 function qaAbrir(){
   const el=document.getElementById('qa');
   const tcSel=D.tarjetas.includes(U.abTC)?U.abTC:(D.tarjetas[0]||'');
   const motivos=[...new Set(D.abonosTC.map(a=>a.motivo).concat(D.cuotas.compras.map(c=>c.item)))].filter(Boolean).sort();
+  const pre=U.view==='compras'&&U.compTab==='subs'?'sub':1; // desde Compras → Suscripciones parte marcada "Suscripción"
   el.innerHTML=`<div class="qa-hoja" role="dialog" aria-modal="true" aria-labelledby="qaT"><div class="qa-asa"></div>
     <div class="qa-h"><h2 id="qaT">Nueva compra con tarjeta</h2><button type="button" class="x" data-qa="cerrar" aria-label="Cerrar">✕</button></div>
     ${avisoCorteHTML()}
@@ -2315,12 +2345,12 @@ function qaAbrir(){
       <label class="qa-campo"><span>Descripción</span><input name="motivo" type="text" list="qaMotivos" placeholder="Supermercado, farmacia…" autocomplete="off"></label>
       <datalist id="qaMotivos">${motivos.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
       ${D.tarjetas.length?`<div class="qa-campo"><span>${esc(etqTC())}</span><div class="qa-chips">${D.tarjetas.map(t=>`<label><input type="radio" name="tarjeta" value="${esc(t)}" ${t===tcSel?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div></div>`:'<input type="hidden" name="tarjeta" value="">'}
-      <div class="qa-campo"><span>Cuotas</span><div class="qa-chips">${[[1,'Sin cuotas'],[3,'3'],[6,'6'],[12,'12'],['sub','Suscripción']].map(([v,l])=>`<label><input type="radio" name="cq" value="${v}" ${v===1?'checked':''}><span>${l}</span></label>`).join('')}<input class="qa-otra" name="cqOtra" type="number" min="2" max="72" inputmode="numeric" placeholder="Otra" aria-label="Otra cantidad de cuotas"></div></div>
+      <div class="qa-campo"><span>Cuotas</span><div class="qa-chips">${[[1,'Sin cuotas'],[3,'3'],[6,'6'],[12,'12'],['sub','Suscripción']].map(([v,l])=>`<label><input type="radio" name="cq" value="${v}" ${v===pre?'checked':''}><span>${l}</span></label>`).join('')}<input class="qa-otra" name="cqOtra" type="number" min="2" max="72" inputmode="numeric" placeholder="Otra" aria-label="Otra cantidad de cuotas"></div></div>
       <div class="qa-dos"><label class="qa-campo"><span>Fecha de la compra</span><input name="fecha" type="date" value="${today()}"></label>
         <label class="qa-campo"><span>Se registra en</span><input name="periodo" type="month" value="${mesFact(today(),tcSel)}"></label></div>
       <div class="corte-info" data-corte style="margin:-4px 0 12px">${corteTexto(today(),tcSel)}</div>
-      <div class="qa-sub-info corte-info" style="display:none;margin:-4px 0 12px">Suscripción: el monto se suma <b>todos los meses</b> desde el mes de registro, hasta que la canceles en ${esc(vt('compras'))} → Suscripciones.</div>
-      <label class="qa-campo qa-abono"><span>Abono ahora (opcional)</span><input name="abono" type="text" inputmode="numeric" class="num" placeholder="0" autocomplete="off"></label>
+      <div class="qa-sub-info corte-info" style="display:${pre==='sub'?'':'none'};margin:-4px 0 12px">Suscripción: el monto se suma <b>todos los meses</b> desde el mes de registro, hasta que la canceles en ${esc(vt('compras'))} → Suscripciones.</div>
+      <label class="qa-campo qa-abono" style="${pre==='sub'?'display:none':''}"><span>Abono ahora (opcional)</span><input name="abono" type="text" inputmode="numeric" class="num" placeholder="0" autocomplete="off"></label>
       <input type="hidden" name="cuotas" value="1">
       <div class="qa-err" role="alert"></div>
       <button class="btn primary qa-btn" type="submit">Agregar compra</button>
