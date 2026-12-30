@@ -782,6 +782,7 @@ function migrar(o){
     o.abonosV2=true;cambio=true;
   }
   if(migrarResto(o))cambio=true;
+  if(crearAnios(o))cambio=true;
   // 30-11-2026: cada abono/retiro conectado a una compra sin cuotas debe tener uno:true (y uno en cuotas, no).
   // Sin esa marca la fila de la compra mostraba el abono, pero el total "Abonado" del mes no lo sumaba
   // y el saldo provisionado lo contaba como de compras en cuotas.
@@ -793,6 +794,16 @@ function migrar(o){
   o.cfg=o.cfg||{};
   if(!o.cfg.tcDesde){o.cfg.tcDesde=TC_DESDE_DEF;cambio=true}
   if(o===D&&syncAuto())cambio=true;
+  return cambio;
+}
+// categorías e ítems de un año, sin montos, para partir un año nuevo (botón "Nuevo año" y creación automática)
+const copiarAnio=cats=>cats.map(c=>Object.assign({id:nid('c'),nombre:c.nombre,items:c.items.map(i=>Object.assign({id:nid('i'),nombre:i.nombre,v:Array(12).fill(null)},i.auto?{auto:i.auto,tc:i.tc}:{}))},c.autoTC!=null?{autoTC:c.autoTC}:{},c.autoAh?{autoAh:true}:{}));
+// 30-12-2026: el año en curso se crea solo; desde diciembre, también el siguiente (cuotas, suscripciones y provisión de enero)
+function crearAnios(o){
+  const ys=Object.keys(o.presupuesto||{}).sort(),hoy=new Date(),hasta=hoy.getFullYear()+(hoy.getMonth()===11?1:0);
+  if(!ys.length)return false;
+  let base=o.presupuesto[ys[ys.length-1]],cambio=false;
+  for(let y=+ys[ys.length-1]+1;y<=hasta;y++){base=o.presupuesto[y]=copiarAnio(base);cambio=true}
   return cambio;
 }
 function migrarResto(o){
@@ -816,10 +827,13 @@ function migrarResto(o){
 }
 
 /* ================= estado de UI ================= */
+// al abrir (o cargar datos) se muestra el año en curso; si cambió respecto de la última vez, también el mes actual
+const anioHoy=()=>{const ys=years(),cy=String(new Date().getFullYear());return ys.includes(cy)?cy:ys[ys.length-1]};
+function irAHoy(){const y=anioHoy();if(U.anio!==y){U.anio=y;U.mes=new Date().getMonth()}}
 let U=Object.assign({view:'resumen',anio:null,mes:new Date().getMonth(),cat:null,cuotasPer:null,filtroTC:'',verTerminadas:false,open:{},abPer:null,abTC:null},readJSON(UKEY));
 U.view='resumen'; // la app siempre abre en Resumen
 U.gmEdit=null;U.abEdit=null;U.cuEdit=null;U.compEdit=null;U.compCuotas=null;U._focus=null;U.gmMes=null;U.planEdit=null;U.planPer=null;U._copiado=false; // al abrir, Gasto mensual parte en el mes actual
-if(!U.anio||!D.presupuesto[U.anio]){const ys=years(),cy=String(new Date().getFullYear());U.anio=ys.includes(cy)?cy:ys[ys.length-1]}
+irAHoy();
 if(!U.open) U.open={};
 
 /* ================= vistas ================= */
@@ -1711,7 +1725,7 @@ const ACT={
   addItem:()=>{const c=curCat();const it={id:nid('i'),nombre:'Nuevo ítem',v:Array(12).fill(null)};c.items.push(it);U._focus='n:'+it.id;save();render()},
   delItem:d=>{const c=curCat();const it=c.items.find(x=>x.id===d.i);if(sum(it.v.map(Math.abs))&&!confirm(`¿Eliminar "${it.nombre}" y sus montos?`))return;c.items.splice(c.items.indexOf(it),1);commit()},
   newYear:()=>{const ys=years();const n=ask('Año a crear:',String(+ys[ys.length-1]+1));if(!n||!/^\d{4}$/.test(n))return;if(D.presupuesto[n]){alert('Ese año ya existe');return}
-    const base=yearCats(U.anio);D.presupuesto[n]=base.map(c=>Object.assign({id:nid('c'),nombre:c.nombre,items:c.items.map(i=>Object.assign({id:nid('i'),nombre:i.nombre,v:Array(12).fill(null)},i.auto?{auto:i.auto,tc:i.tc}:{}))},c.autoTC!=null?{autoTC:c.autoTC}:{},c.autoAh?{autoAh:true}:{}));U.anio=n;U.cat=null;commit()},
+    D.presupuesto[n]=copiarAnio(yearCats(U.anio));U.anio=n;U.cat=null;commit()},
   copyMonth:()=>{const f=+document.getElementById('cpFrom').value,t=+document.getElementById('cpTo').value,all=document.getElementById('cpAll').checked;if(f===t)return;
     const cats=all?yearCats(U.anio):[curCat()];const has=cats.some(c=>c.items.some(i=>i.v[t]));
     if(has&&!confirm(`${MESES[t]} ya tiene montos. ¿Reemplazarlos con los de ${MESES[f]}?`))return;
@@ -1756,7 +1770,7 @@ const ACT={
     rows.push(['TOTAL','',...MESES.map((_,m)=>monthTotal(y,m)),sum(MESES.map((_,m)=>monthTotal(y,m)))]);
     download(`presupuesto_${y}.csv`,'﻿'+rows.map(r=>r.map(x=>{x=String(x);return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(';')).join('\r\n'),'text/csv')},
   reset:()=>{if(!confirm(SEED.vacio?'¿Borrar todo lo registrado en este dispositivo?':'¿Borrar todo lo registrado y volver a los datos originales del Excel?'))return;if(!confirm('Confirma nuevamente: esta acción no se puede deshacer.'))return;
-    D=JSON.parse(JSON.stringify(SEED));migrar(D);U.cat=null;U.view='resumen';const ys=years();U.anio=ys[ys.length-1];save();rerender()},
+    D=JSON.parse(JSON.stringify(SEED));migrar(D);U.cat=null;U.view='resumen';U.anio=anioHoy();save();rerender()},
   empezar:()=>{delete D.vacio;commit()},
   compartir:()=>{const url=location.origin+location.pathname.replace(/[^/]*$/,'');
     const txt='Te comparto NIDO, una app para ordenar tus finanzas personales. Para instalarla: en Android ábrela en Chrome y toca "Instalar app"; en iPhone ábrela en Safari, toca Compartir y luego "Agregar a pantalla de inicio". Tus datos quedan solo en tu celular.';
@@ -1889,7 +1903,7 @@ Object.assign(ACT,{
     gdRun('Descargando respaldo desde Drive…',async()=>{
       const o=await(await gdFetch(`${GD.API}/${f.id}?alt=media`,{},true)).json();
       if(!o||!o.presupuesto||!o.abonosTC)throw new Error('Ese archivo no es un respaldo válido de esta app.');
-      D=o;delete D.vacio;migrar(D);U.cat=null;U.anio=years().slice(-1)[0];save();GD.lista=null;return 'Datos recuperados desde Drive ✓'})},
+      D=o;delete D.vacio;migrar(D);U.cat=null;U.anio=anioHoy();save();GD.lista=null;return 'Datos recuperados desde Drive ✓'})},
 });
 function vDrive(){
   if(!gdDisponible())return `<div class="card"><div class="card-h"><h2>Respaldo en Google Drive</h2></div><p class="small" style="margin:0">Disponible en la app instalada (gothsirius-del.github.io), no al abrir el archivo con doble clic.</p></div>`;
@@ -2062,7 +2076,7 @@ async function abrirConRaw(raw){
   SEC.raw=raw;SEC.dek=dek;SEC.msg='';D=data;sesGuardar();
   try{localStorage.removeItem(LKEY)}catch(e){}
   if(migrar(D))save();
-  if(!U.anio||!D.presupuesto[U.anio]){const ys=years(),cy=String(new Date().getFullYear());U.anio=ys.includes(cy)?cy:ys[ys.length-1]}
+  irAHoy();
   ocultarBloqueo();render();
 }
 function bloquear(){if(!SEC.rec||!SEC.dek)return;bioAutoHecho=false;sesBorrar();SEC.dek=null;if(SEC.raw)SEC.raw.fill(0);SEC.raw=null;D=esqueleto();U.abEdit=null;U.cuEdit=null;render()}
@@ -2786,7 +2800,7 @@ document.addEventListener('keydown',e=>{
 document.getElementById('fileImport').addEventListener('change',e=>{
   const file=e.target.files[0];if(!file)return;const r=new FileReader();
   r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!o.presupuesto||!o.abonosTC)throw 0;
-      if(!confirm(`¿Reemplazar todos los datos actuales con el respaldo "${file.name}"?`))return;D=o;migrar(D);U.cat=null;U.anio=years().slice(-1)[0];commit()}
+      if(!confirm(`¿Reemplazar todos los datos actuales con el respaldo "${file.name}"?`))return;D=o;migrar(D);U.cat=null;U.anio=anioHoy();commit()}
     catch(err){alert('El archivo no es un respaldo válido de esta app.')}
     e.target.value=''};
   r.readAsText(file);
@@ -2825,6 +2839,7 @@ window.addEventListener('popstate',e=>{const s=e.state,base=!s||!s.nido||s.base;
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(U.view==='resumen')drawChart()},120)});
 try{if(!localStorage.getItem(KEY))save()}catch(e){saveError=true}
 if(migrar(D))save();
+irAHoy();
 {const s=SEC.rec&&sesValida();if(s)abrirConRaw(unb64(s.k)).catch(()=>{sesBorrar();render()});else render()}
 if(obNecesario())obIniciar(); // primer uso en este dispositivo: bienvenida sobre la app
 // fin de la animación de inicio (~1,7 s desde que empezó a cargar; un toque la salta)
