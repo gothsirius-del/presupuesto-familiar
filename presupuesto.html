@@ -179,6 +179,12 @@ table.retc td.l .small{line-height:1.35;margin-top:1px}
 table.retc td{vertical-align:top}
 table.retc td:last-child{padding-right:0}
 table.retc .pill{white-space:nowrap}
+table.retres{margin-bottom:10px;font-size:12.5px}
+table.retres th,table.retres td{padding-left:4px;padding-right:0}
+table.retres th.l,table.retres td.l{padding-left:0}
+table.retres tr.tot td{font-weight:700}
+table.retres td{vertical-align:top}
+table.retres .btn{margin-top:4px}
 /* celulares chicos (≤ 380 px): las tablas que no tienen desplazamiento propio ajustan el texto en vez de salirse */
 @media (max-width:380px){
   .card>table td.l{white-space:normal;overflow-wrap:anywhere}
@@ -624,7 +630,9 @@ const saldoCuotas=()=>sum(D.cuotas.movs.filter(m=>!m.uno),sgnCu);
 const vacFila=r=>sum(D.vacaciones.aportantes,p=>r.montos[p.id]);
 const totalVac=()=>sum(D.vacaciones.abonos,vacFila);
 const totalFondos=()=>sum(D.fondos,f=>f.monto);
-const saldoConsorcio=()=>saldoCuotas()+totalVac()+saldoAbonosTC()+totalFondos();
+// 30-12-2026: el Fondo de emergencia guardado en la cuenta suma a su saldo (lo aportado; los intereses se ven contra la cartola)
+const feEnCuenta=()=>{const e=D.emergencia;return e&&e.institucion&&e.enCuenta!==false?sum(e.movs||[],m=>m.monto):0};
+const saldoConsorcio=()=>saldoCuotas()+totalVac()+saldoAbonosTC()+totalFondos()+feEnCuenta();
 const invAportado=p=>sum(p.movs,m=>m.monto);
 function compraInfo(c){
   const movs=D.cuotas.movs.filter(m=>m.compraId===c.id),rets=movs.filter(m=>m.tipo==='retiro');
@@ -1338,6 +1346,9 @@ function vAbonos(){
   const pendC=due.filter(x=>!cuotaRetirada(x.c,per)),duePend=sum(pendC,x=>provCuota(x.c,per));
   const enMes=t=>sum(D.cuotas.movs.filter(m=>m.periodo===per&&m.tipo===t),m=>m.monto);
   const desde=perAdd(curPer(),-2);
+  // resumen de "Retiros para pagar" (sin cuotas, en cuotas y consolidado); el detalle de cada grupo va plegado
+  const t1=s1.comprado,ret1m=sum(r1.filas,f=>f.ret)+r1.sRet,tC=sum(due,x=>valorCuotaPer(x.c,per));
+  const retC=sum(D.cuotas.movs.filter(m=>!m.uno&&m.periodo===per&&m.tipo==='retiro'),m=>m.monto);
   // solo compras a las que les falta abonar (sin abono o con abono parcial)
   // 30-11-2026: las que el usuario quitó de la lista (noAbonar) van aparte, en "Quitadas", y se pueden devolver
   const pend1=D.abonosTC.filter(a=>falta1(a)>0).sort((a,b)=>b.periodo.localeCompare(a.periodo));
@@ -1375,7 +1386,11 @@ function vAbonos(){
       <div class="note">El abono queda conectado a la compra y se ve también en ${esc(vt('compras'))}. Si marcas varias compras, el monto propuesto es la suma de lo que les falta y cada una recibe su parte; si abonas menos, se completan en el orden de la lista.</div>
     </div>
     <div class="card"><div class="card-h"><h2>Retiros para pagar</h2><input type="month" value="${per}" data-ch="abPer2" aria-label="Mes"></div>
-      <div class="small muted" style="margin-bottom:6px">Compras sin cuotas de ${perLabel(per)} · abonado ${money(s1.abonado)} · retirado ${money(s1.retirado)}</div>
+      <table class="retres"><thead><tr><th class="l">${perLabel(per)}</th><th>Total</th><th>Retirado</th><th>Por retirar</th></tr></thead><tbody>
+        ${[['Sin cuotas',t1,ret1m,r1.pend,'abRetiro'],['En cuotas',tC,retC,duePend,'retTodas']].map(([n,t,r,p,act])=>`<tr><td class="l">${n}</td><td>${money(t)}</td><td>${money(r)}</td><td>${money(p)}${p>0?`<div><button type="button" class="btn sm primary" data-act="${act}" data-p="${per}" aria-label="Marcar como retirado: ${n}">Retirar</button></div>`:r>0?'<div class="small pos">✓ retirado</div>':''}</td></tr>`).join('')}
+        <tr class="tot"><td class="l">Consolidado</td><td>${money(t1+tC)}</td><td>${money(ret1m+retC)}</td><td>${money(r1.pend+duePend)}</td></tr></tbody></table>
+      <details data-dk="ret-uno" ${isOpen('ret-uno',false)?'open':''}><summary><span class="t">Sin cuotas</span><span class="m">${r1.filas.length} ${r1.filas.length===1?'compra':'compras'}</span><span class="m"><b>${money(t1)}</b></span></summary><div class="inner">
+      <div class="small muted" style="margin-bottom:6px">Abonado ${money(s1.abonado)}</div>
       ${r1.filas.length||r1.sueltos?`<table class="retc"><tbody>${r1.filas.map(({a,ab,ret,pend})=>`<tr><td class="l">${esc(a.motivo)}<div class="small muted">${a.tarjeta?esc(a.tarjeta)+' · ':''}compra ${money(a.monto)}</div>${per<tcDesde()?'':pagada1(a)?'<div class="small pos">✓ pagada</div>':`<div class="small muted">por pagar · márcala ✓ en ${esc(vt('presupuesto'))}</div>`}</td>
           <td>${ab?`<span class="small muted">abonado</span><div class="${ab<a.monto&&!pagada1(a)?'neg':''}">${money(ab)}</div>`:''}</td>
           <td>${pend>0?`<button class="btn sm" data-act="ret1" data-id="${a.id}">Retirar ${money(pend)}</button>${ret?`<div class="small muted">ya retirado ${money(ret)}</div>`:''}`:ret?`<span class="pill ok">Retirado ${money(ret)}</span>`:'<span class="small muted">sin abono</span>'}</td></tr>`).join('')}
@@ -1383,8 +1398,8 @@ function vAbonos(){
           <td>${r1.sPend>0?`<button class="btn sm" data-act="ret1" data-id="_sueltos">Retirar ${money(r1.sPend)}</button>`:`<span class="pill ok">Retirado ${money(r1.sRet)}</span>`}</td></tr>`:''}</tbody></table>
         ${r1.pend>0&&r1.filas.filter(f=>f.pend>0).length+(r1.sPend>0?1:0)>1?`<button class="btn sm primary" data-act="abRetiro" data-p="${per}" style="margin-top:10px">Retirar todas las pendientes (${money(r1.pend)})</button>`:''}`
         :'<div class="empty" style="padding:4px 0">No hay compras sin cuotas este mes.</div>'}
-      <div style="height:14px"></div>
-      <div class="small muted" style="margin-bottom:6px">Cuotas de ${perLabel(per)}</div>
+      </div></details>
+      <details data-dk="ret-cu" ${isOpen('ret-cu',false)?'open':''}><summary><span class="t">En cuotas</span><span class="m">${due.length} ${due.length===1?'cuota':'cuotas'}</span><span class="m"><b>${money(tC)}</b></span></summary><div class="inner">
       ${due.length?`<table class="retc"><tbody>${due.map(({c})=>{const k=cuotaN(c,per),ok=cuotaRetirada(c,per);
         const v=valorCuotaK(c,k),pv=ok?0:provCuota(c,per);
         return `<tr><td class="l">${esc(c.item)}<div class="small muted">cuota ${k} de ${c.cuotas} · ${money(v)}</div>${per<tcDesde()?'':cuotaMarcada(c,per)?'<div class="small pos">✓ pagada</div>':`<div class="small muted">por pagar · márcala ✓ en ${esc(vt('presupuesto'))}</div>`}</td>
@@ -1392,6 +1407,7 @@ function vAbonos(){
           <td>${ok?`<span class="pill ok">Retirado ${money(sum(D.cuotas.movs.filter(m=>m.compraId===c.id&&m.tipo==='retiro'&&m.periodo===per),m=>m.monto))}</span>`:`<button class="btn sm" data-act="retCuota" data-c="${c.id}">Retirar ${money(pv)}</button>`}</td></tr>`}).join('')}</tbody></table>
         ${pendC.length?`<button class="btn sm primary" data-act="retTodas" style="margin-top:10px">Retirar todas las pendientes (${money(duePend)})</button>`:''}
         <div class="note">En las compras en cuotas el abono se reparte entre las cuotas que faltan: se retira solo lo provisionado de cada cuota; el resto lo pagas por fuera. El retiro no paga la cuota: queda pagada cuando la marcas ✓ en ${esc(vt('presupuesto'))}.</div>`:'<div class="empty" style="padding:4px 0">No hay cuotas este mes.</div>'}
+      </div></details>
     </div>
   </div>
   <div class="card"><div class="card-h"><h2>Movimientos</h2>
@@ -1503,6 +1519,7 @@ function vEmergencia(){
     <form data-form="feConfig" class="formrow">
       <label style="flex:1;min-width:170px">¿Dónde lo guardarás? (institución)<input type="text" name="institucion" list="feInst" value="${esc(e.institucion||'')}" placeholder="Ej. BancoEstado, Fintual" required></label>
       <label>Meta (opcional)<input type="text" inputmode="numeric" class="num" name="meta" value="${e.meta?num(e.meta):''}" placeholder="${(()=>{const p=promGasto();return p?num(p*3):'0'})()}" style="width:120px"></label>
+      <label class="rowgap" style="flex-direction:row;align-items:center;flex-basis:100%;font-size:13px;color:var(--text)"><input type="checkbox" name="enCuenta" ${e.enCuenta!==false?'checked':''}> El dinero está en mi cuenta ${esc(cuenta())} (suma a su saldo)</label>
       <label class="rowgap" style="flex-direction:row;align-items:center;flex-basis:100%;font-size:13px;color:var(--text)"><input type="checkbox" name="interes" ${e.interes?'checked':''} data-fe-int> Genera intereses</label>
       <span class="formrow fe-int" style="${e.interes?'':'display:none'}">
         <label>Tasa %<input type="text" inputmode="decimal" name="tasa" value="${e.tasa!=null?String(e.tasa).replace('.',','):''}" placeholder="Ej. 4,5" style="width:90px"></label>
@@ -1532,7 +1549,7 @@ function vEmergencia(){
         <label>Monto<input type="text" inputmode="numeric" class="num" name="monto" style="width:120px" placeholder="− para retiro" required></label>
         <label style="flex:1;min-width:100px">Nota<input type="text" name="nota"></label>
         <button class="btn primary" type="submit">Agregar</button></form>
-      <div class="note">Guardado en <b>${esc(e.institucion)}</b>. Cada monto que agregues se suma como gasto en ${esc(vt('presupuesto'))} (categoría Ahorro) en el mes de su fecha. Los retiros no cuentan como gasto.</div>
+      <div class="note">Guardado en <b>${esc(e.institucion)}</b>. Cada monto que agregues se suma como gasto en ${esc(vt('presupuesto'))} (categoría Ahorro) en el mes de su fecha. Los retiros no cuentan como gasto.${e.enCuenta!==false?` El saldo de tu cuenta ${esc(cuenta())} incluye este fondo.`:''}</div>
     </div>
     <div class="card"><div class="card-h"><h2>Intereses del período</h2></div>
       ${r?`<div class="formrow"><label>Desde<input type="date" value="${desde}" data-ch="feDesde"></label><label>Hasta<input type="date" value="${hasta}" data-ch="feHasta"></label></div>
@@ -1560,7 +1577,8 @@ function vConsorcio(){
     {n:esc(vt('abonos'))+' · compras en cuotas',v:saldoCuotas(),go:'abonos',d:'reservado para pagar cuotas'},
     {n:esc(vt('vacaciones')),v:totalVac(),go:'vacaciones',d:'abonos del grupo familiar'},
     {n:esc(vt('abonos'))+' · compras sin cuotas',v:saldoAbonosTC(),go:'abonos',d:'compras por pagar a la tarjeta'},
-  ].filter(r=>visible(r.go)||r.v);
+    {n:esc(vt('emergencia')),v:feEnCuenta(),go:'emergencia',d:'guardado en esta cuenta'},
+  ].filter(r=>r.go==='emergencia'?r.v:visible(r.go)||r.v);
   const all=rows.map(r=>r.v).concat(D.fondos.map(f=>f.monto||0));
   const mx=Math.max(...all.map(Math.abs),1);
   const bar=v=>`<div class="share"><i style="width:${Math.max(0,v/mx*100).toFixed(1)}%"></i></div>`;
@@ -2014,7 +2032,7 @@ function libroExcel(){
   if(usa('consorcio')){
     const real=D.saldoReal&&D.saldoReal.monto;
     S.push({name:vt('consorcio'),widths:[34,15],rows:[H(['Concepto','Monto']),
-      [vt('abonos')+' · compras en cuotas',saldoCuotas()],[vt('vacaciones'),totalVac()],[vt('abonos')+' · compras sin cuotas',saldoAbonosTC()],
+      [vt('abonos')+' · compras en cuotas',saldoCuotas()],[vt('vacaciones'),totalVac()],[vt('abonos')+' · compras sin cuotas',saldoAbonosTC()],...(feEnCuenta()?[[vt('emergencia'),feEnCuenta()]]:[]),
       ...D.fondos.map(f=>[f.nombre+' (fondo)',f.monto||0]),
       [B('Saldo calculado'),BN(saldoConsorcio())],[],
       ...(real!=null?[['Saldo real según cartola'+(D.saldoReal.fecha?' ('+dateLabel(D.saldoReal.fecha)+')':''),real],['Diferencia',real-saldoConsorcio()]]:[])]});
@@ -2310,8 +2328,8 @@ Object.assign(ACT,{
   retCuota:d=>{const c=compraC(d.c),per=U.abPer2||curPer(),pv=provCuota(c,per),v=valorCuotaPer(c,per);
     D.cuotas.movs.push({id:nid('b'),periodo:per,compraId:c.id,tipo:'retiro',monto:pv,nota:pv<v?`cuota ${money(v)}, provisionado ${money(pv)}`:''});commit()},
   retTodas:()=>{const per=U.abPer2||curPer();const p=D.cuotas.compras.filter(c=>cuotaEnPer(c,per)&&!cuotaRetirada(c,per));
-    const vals=p.map(c=>[c,provCuota(c,per),valorCuotaPer(c,per)]);
-    if(!confirm(`¿Registrar el retiro de ${p.length} cuotas por ${money(sum(vals,x=>x[1]))} (lo provisionado) en ${perLabel(per)}?`))return;
+    const vals=p.map(c=>[c,provCuota(c,per),valorCuotaPer(c,per)]).filter(x=>x[1]>0); // sin provisión no hay nada que retirar
+    if(!confirm(`¿Registrar el retiro de ${vals.length} ${vals.length===1?'cuota':'cuotas'} por ${money(sum(vals,x=>x[1]))} (lo provisionado) en ${perLabel(per)}?`))return;
     vals.forEach(([c,pv,v])=>D.cuotas.movs.push({id:nid('b'),periodo:per,compraId:c.id,tipo:'retiro',monto:pv,nota:pv<v?`cuota ${money(v)}, provisionado ${money(pv)}`:''}));commit()},
   movEdit:d=>{const m=D.cuotas.movs.find(x=>x.id===d.id);const v=askNum(`Nuevo monto del ${m.tipo}:`,m.monto);if(v==null||v<=0)return;m.monto=v;commit()},
   movFiltro:d=>{U.movFiltro=d.f;render()},
@@ -2613,7 +2631,7 @@ Object.assign(FORM,{
   feConfig:f=>{const d=Object.fromEntries(new FormData(f)),e=FE();
     const t=d.tasa?parseFloat(String(d.tasa).replace(',','.')):null;if(d.interes&&!(t>0)){alert('Ingresa la tasa de interés (ej. 4,5).');return}
     const meta=parseNum(d.meta);if(Number.isNaN(meta)){alert('Meta no válida');return}
-    Object.assign(e,{institucion:d.institucion.trim(),interes:!!d.interes,tasa:d.interes?t:null,tipoTasa:d.tipoTasa||'anual',meta:meta||null});U.feEdit=false;commit()},
+    Object.assign(e,{institucion:d.institucion.trim(),interes:!!d.interes,tasa:d.interes?t:null,tipoTasa:d.tipoTasa||'anual',meta:meta||null,enCuenta:!!d.enCuenta});U.feEdit=false;commit()},
   feMov:f=>{const d=Object.fromEntries(new FormData(f)),v=parseNum(d.monto);if(!v||Number.isNaN(v)){alert('Monto no válido');return}
     const e=FE();e.movs.push({id:nid('e'),fecha:d.fecha,monto:v,nota:(d.nota||'').trim()});commit();
     if(v>0)animFondo(v,feSaldo(),e.meta)},
