@@ -352,6 +352,7 @@ html.qa-on,html.qa-on body{overflow:hidden}
 .qa-otra{width:74px!important;padding:6px 8px;border-radius:999px;text-align:center}
 .qa-dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .qa-err{color:var(--neg);font-size:13px;min-height:18px;margin:-4px 0 8px}
+.qa-falta{color:var(--neg);font-weight:650}
 .qa-btn{width:100%;justify-content:center;padding:13px;font-size:15px}
 .qa-toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:46;background:var(--text);color:var(--surface);padding:10px 16px;border-radius:10px;font-size:13px;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.2);animation:qaFade .2s ease}
 @keyframes qaFade{from{opacity:0}}
@@ -2469,10 +2470,11 @@ function qaAbrir(){
     <div class="qa-h"><h2 id="qaT">Nueva compra con tarjeta</h2><button type="button" class="x" data-qa="cerrar" aria-label="Cerrar">✕</button></div>
     ${avisoCorteHTML()}
     <form data-form="rapida" novalidate>
+      <label class="qa-campo"><span>Escríbelo en una línea (opcional)</span><input name="linea" type="text" placeholder="12990 sushi ${esc((D.tarjetas[0]||''))} 3 cuotas" autocomplete="off" enterkeyhint="done"></label>
       <label class="qa-campo"><span>Monto total</span><input class="qa-monto" name="monto" type="text" inputmode="numeric" placeholder="$0" autocomplete="off"></label>
       <label class="qa-campo"><span>Descripción</span><input name="motivo" type="text" list="qaMotivos" placeholder="Supermercado, farmacia…" autocomplete="off"></label>
       <datalist id="qaMotivos">${motivos.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
-      ${D.tarjetas.length?`<div class="qa-campo"><span>${esc(etqTC())}</span><div class="qa-chips">${D.tarjetas.map(t=>`<label><input type="radio" name="tarjeta" value="${esc(t)}" ${t===tcSel?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div></div>`:'<input type="hidden" name="tarjeta" value="">'}
+      ${D.tarjetas.length?`<div class="qa-campo qa-tc"><span>${esc(etqTC())}<b class="qa-falta" hidden> · elige cuál usaste</b></span><div class="qa-chips">${D.tarjetas.map(t=>`<label><input type="radio" name="tarjeta" value="${esc(t)}" ${t===tcSel?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div></div>`:'<input type="hidden" name="tarjeta" value="">'}
       <div class="qa-campo"><span>Cuotas</span><div class="qa-chips">${[[1,'Sin cuotas'],[3,'3'],[6,'6'],[12,'12'],['sub','Suscripción']].map(([v,l])=>`<label><input type="radio" name="cq" value="${v}" ${v===pre?'checked':''}><span>${l}</span></label>`).join('')}<input class="qa-otra" name="cqOtra" type="number" min="2" max="72" inputmode="numeric" placeholder="Otra" aria-label="Otra cantidad de cuotas"></div></div>
       <div class="qa-dos"><label class="qa-campo"><span>Fecha de la compra</span><input name="fecha" type="date" value="${today()}"></label>
         <label class="qa-campo"><span>Se registra en</span><input name="periodo" type="month" value="${mesFact(today(),tcSel)}"></label></div>
@@ -2483,16 +2485,53 @@ function qaAbrir(){
       <div class="qa-err" role="alert"></div>
       <button class="btn primary qa-btn" type="submit">Agregar compra</button>
     </form></div>`;
+  el.querySelector('form').dataset.tcIni=tcSel;
   el.hidden=false;document.documentElement.classList.add('qa-on');hsPush('qa'); // "volver" cierra la hoja
   setTimeout(()=>{const i=el.querySelector('.qa-monto');if(i)i.focus()},80);
 }
 function qaCerrar(volverFoco=true,desdeVolver=false){const el=document.getElementById('qa');if(!el||el.hidden)return;el.hidden=true;el.innerHTML='';document.documentElement.classList.remove('qa-on');
   if(!desdeVolver&&history.state&&history.state.ov==='qa')history.back(); // quita la entrada que agregó la hoja
   const f=document.getElementById('fab');if(volverFoco&&f&&!f.hidden)f.focus({preventScroll:true})}
+// 30-12-2026: compra en una línea ("12990 sushi bci 3 cuotas"). Rellena los campos de la hoja, que sirven de vista previa;
+// si no se nombra la tarjeta no se asume ninguna: hay que elegirla antes de guardar.
+const sinTilde=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function leerLinea(txt){
+  let s=' '+String(txt||'').trim().replace(/\s+/g,' ')+' ';
+  const r={monto:null,motivo:'',tarjeta:null,cuotas:1,ayer:false};
+  const quitar=re=>{const m=sinTilde(s).match(re);if(m)s=s.slice(0,m.index)+' '+s.slice(m.index+m[0].length);return m};
+  if(quitar(/ suscripcion(?= )/))r.cuotas='sub';
+  if(!quitar(/ sin cuotas?(?= )/)){const m=quitar(/ (?:en )?(\d{1,2}) ?cuotas?(?= )/);if(m)r.cuotas=+m[1]}
+  if(quitar(/ ayer(?= )/))r.ayer=true;
+  // tarjeta: nombre completo como palabra(s), sin importar tildes ni mayúsculas; la más larga primero
+  const esc_=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  for(const t of [...D.tarjetas].sort((a,b)=>b.length-a.length)){const n=sinTilde(t).replace(/^tc\s+/,'').trim();if(!n)continue;
+    if(quitar(new RegExp(' (?:con )?(?:la )?(?:tc |tarjeta )?'+esc_(n)+'(?= )'))){r.tarjeta=t;break}}
+  // monto: el que lleve $; si no, el número más grande ("15 mil" y "15k" valen 15.000)
+  const nums=[...sinTilde(s).matchAll(/ (\$ ?)?(\d{1,3}(?:\.\d{3})+|\d+)( ?mil| ?k)?(?= )/g)]
+    .map(m=>({m,v:+m[2].replace(/\./g,'')*(m[3]?1000:1),p:!!m[1]})).sort((a,b)=>(b.p-a.p)||(b.v-a.v));
+  if(nums[0]){const{m,v}=nums[0];r.monto=v;s=s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)}
+  r.motivo=s.replace(/\s+/g,' ').trim().toUpperCase();
+  return r;
+}
+function qaLinea(f){
+  const E=f.elements,txt=E.linea.value.trim(),r=leerLinea(txt),radios=[...f.querySelectorAll('input[type="radio"][name="tarjeta"]')];
+  E.monto.value=r.monto?num(r.monto):'';E.motivo.value=r.motivo;
+  if(r.tarjeta)radios.forEach(x=>x.checked=x.value===r.tarjeta);
+  else if(!f.dataset.tcMano)radios.forEach(x=>x.checked=txt?false:x.value===f.dataset.tcIni);
+  const fija=['1','3','6','12','sub'].includes(String(r.cuotas));
+  f.querySelectorAll('input[name="cq"]').forEach(x=>x.checked=fija&&x.value===String(r.cuotas));E.cqOtra.value=fija?'':r.cuotas;
+  const sub=r.cuotas==='sub';f.querySelector('.qa-abono').style.display=sub?'none':'';f.querySelector('.qa-sub-info').style.display=sub?'':'none';
+  const d=new Date();if(r.ayer)d.setDate(d.getDate()-1);E.fecha.value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  corteActualizar(f);qaFaltaTC(f);
+}
+// marca el campo de tarjeta mientras no haya ninguna elegida
+function qaFaltaTC(f){const b=f.querySelector('.qa-falta');if(b)b.hidden=!!f.querySelector('input[name="tarjeta"]:checked')}
 FORM.rapida=f=>{
   const E=f.elements,err=f.querySelector('.qa-err'),mal=(m,i)=>{err.textContent=m;i.focus()};
   const mto=parseNum(E.monto.value);if(!mto||Number.isNaN(mto)||mto<0)return mal('Ingresa el monto de la compra.',E.monto);
   const motivo=E.motivo.value.trim();if(!motivo)return mal('Escribe una descripción.',E.motivo);
+  const radioTC=f.querySelector('input[type="radio"][name="tarjeta"]');
+  if(radioTC&&!f.querySelector('input[name="tarjeta"]:checked')){qaFaltaTC(f);return mal('Elige la tarjeta antes de guardar.',radioTC)}
   if(!/^\d{4}-\d{2}$/.test(E.periodo.value))E.periodo.value=curPer();
   const cqSel=(f.querySelector('input[name="cq"]:checked')||{}).value;
   if(cqSel==='sub'&&!E.cqOtra.value){ // suscripción mensual: se registra una vez y se suma cada mes
@@ -2511,6 +2550,8 @@ FORM.rapida=f=>{
   document.getElementById('fab').addEventListener('click',qaAbrir);
   qa.addEventListener('click',e=>{if(e.target===qa||e.target.closest('[data-qa="cerrar"]'))qaCerrar()});
   qa.addEventListener('input',e=>{const t=e.target,f=t.form;if(!f)return;f.querySelector('.qa-err').textContent='';
+    if(t.name==='linea'){qaLinea(f);return}
+    if(t.name==='tarjeta'){f.dataset.tcMano='1';qaFaltaTC(f)}
     if(t.name==='cqOtra'&&t.value)f.querySelectorAll('input[name="cq"]').forEach(r=>{r.checked=false});
     if(t.name==='cq'&&f.elements.cqOtra)f.elements.cqOtra.value='';
     if(t.name==='cq'||t.name==='cqOtra'){const sub=t.name==='cq'&&t.value==='sub'; // en suscripción no hay abono: se muestra la explicación
