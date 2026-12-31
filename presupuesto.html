@@ -180,6 +180,9 @@ table.retc td{vertical-align:top}
 table.retc td:last-child{padding-right:0}
 table.retc .pill{white-space:nowrap}
 table.retres{margin-bottom:10px;font-size:12.5px}
+.retres{scroll-margin-top:90px}
+.sal-f{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border)}
+.sal-f>div{flex:1;min-width:0}
 table.retres th,table.retres td{padding-left:4px;padding-right:0}
 table.retres th.l,table.retres td.l{padding-left:0}
 table.retres tr.tot td{font-weight:700}
@@ -1387,6 +1390,17 @@ function vCompras(){
   ${tab==='subs'?formSubs:ee?form:''}${lista}`;
 }
 
+// 30-12-2026: de dónde sale el saldo provisionado de compras sin cuotas: lo abonado menos lo retirado, mes por mes
+function detalleSaldo1(){
+  const u=D.cuotas.movs.filter(m=>m.uno),total=saldoAbonosTC();
+  const meses=[...new Set(u.map(m=>m.periodo))].sort().reverse()
+    .map(p=>({p,v:sum(u.filter(m=>m.periodo===p),sgnCu)})).filter(x=>x.v);
+  if(!meses.length)return '';
+  return `<details class="card" data-dk="saldo1" ${isOpen('saldo1',false)?'open':''}><summary><span class="t">¿De dónde sale el saldo sin cuotas?</span><span class="m"><b>${money(total)}</b></span></summary><div class="inner" style="padding-left:0">
+    ${meses.map(({p,v})=>{const pag=sum(retiros1(p).filas.filter(f=>pagada1(f.a)),f=>f.pend);
+      return `<div class="sal-f"><div><b>${perLabel(p)}</b><div class="small muted">${v>0?'abonado sin retirar':'retirado de más'}${pag?` · <span class="neg">${money(pag)} ya marcado pagado</span>`:''}</div></div><span class="b">${money(v)}</span><button type="button" class="btn sm" data-act="saldoVer" data-p="${p}">Ver</button></div>`}).join('')}
+    <div class="note">Marcar una compra ✓ pagada no la descuenta de ${esc(cuenta())}: el saldo baja cuando registras el retiro. Toca <b>Ver</b> para revisar las compras de ese mes y retirar.</div></div></details>`;
+}
 /* ---------- Abonos (provisión: abonos y retiros) ---------- */
 function vAbonos(){
   const per=U.abPer2||curPer(),r1=retiros1(per),s1=r1.s;
@@ -1411,6 +1425,7 @@ function vAbonos(){
     ${kpi('Provisionado en '+esc(cuenta()),money(saldoAbonosTC()+saldoCuotas()),'sin cuotas '+money(saldoAbonosTC())+' · en cuotas '+money(saldoCuotas()))}
     ${kpi('Retirado en '+perLabel(per),money(enMes('retiro')),'&nbsp;')}
   </div>
+  ${detalleSaldo1()}
   <div class="two">
     <div class="card"><div class="card-h"><h2>Registrar abono</h2></div>
       <form data-form="abono2" class="formrow">
@@ -2380,6 +2395,7 @@ Object.assign(ACT,{
     if(!confirm(`¿Registrar el retiro de ${vals.length} ${vals.length===1?'cuota':'cuotas'} por ${money(sum(vals,x=>x[1]))} (lo provisionado) en ${perLabel(per)}?`))return;
     vals.forEach(([c,pv,v])=>D.cuotas.movs.push({id:nid('b'),periodo:per,compraId:c.id,tipo:'retiro',monto:pv,nota:pv<v?`cuota ${money(v)}, provisionado ${money(pv)}`:''}));commit()},
   movEdit:d=>{const m=D.cuotas.movs.find(x=>x.id===d.id);const v=askNum(`Nuevo monto del ${m.tipo}:`,m.monto);if(v==null||v<=0)return;m.monto=v;commit()},
+  saldoVer:d=>{U.abPer2=d.p;U.open['ret-uno']=true;render();const e=document.querySelector('.retres');if(e)e.closest('.card').scrollIntoView({behavior:'smooth'})},
   movFiltro:d=>{U.movFiltro=d.f;render()},
 });
 Object.assign(CH,{abPer2:t=>{U.abPer2=t.value||null;render()},
