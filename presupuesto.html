@@ -644,6 +644,37 @@ html.grande #main,html.grande .qa-hoja,html.grande .dlg{zoom:1.14}
 .nota-ed .nm{text-align:right;font-weight:600}.nota-ed .nd{grid-column:2/4;grid-row:2}.nota-ed .x{grid-column:3;grid-row:1}
 .nota-mas{display:block;width:100%;margin-bottom:10px}
 .nota-tot{display:flex;justify-content:space-between;margin:0 0 14px;font-size:15px}.nota-tot[hidden]{display:none}
+.g-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.g-lista button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.g-lista button:focus-visible{outline:2px solid var(--accent)}
+.g-lista .mi{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.g-lista svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.g-lista small{display:block;color:var(--muted);font-size:12px}
+.g-guia{max-width:460px}
+.g-tel{border:1px solid var(--border-2);border-radius:18px;background:var(--surface-2);padding:14px;min-height:210px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.g-l{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border-radius:10px;padding:9px 12px;font-size:14px;animation:gEntra .35s ease both;animation-delay:calc(var(--i)*.28s)}
+.g-l.g-c{justify-content:center;background:none;padding:2px}
+.g-b{background:var(--accent);color:#fff;border-radius:9px;padding:9px 18px;font-weight:600}
+.g-v{font-weight:650;margin-left:auto}
+.g-ok{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.g-l.tocar{cursor:pointer;position:relative;outline:2px solid var(--accent);outline-offset:1px;animation:gEntra .35s ease both,gPulso 1.4s ease-in-out infinite;animation-delay:calc(var(--i)*.28s),1s}
+.g-l.tocar::after{content:'👆';position:absolute;right:10px;bottom:-12px;font-size:20px;animation:gDedo 1.4s ease-in-out infinite}
+.g-in{display:block;width:100%;border:1px solid var(--border-2);border-radius:8px;padding:5px 9px}
+.g-in>span{display:block;width:fit-content;max-width:100%;overflow:hidden;white-space:nowrap;animation:gEscribe .9s steps(var(--n)) both;animation-delay:calc(var(--i)*.28s + .2s)}
+.g-bar{display:block;width:100%;height:8px;border-radius:6px;background:var(--border);overflow:hidden}
+.g-bar i{display:block;height:100%;background:var(--accent);animation:gBarra .9s ease both;animation-delay:calc(var(--i)*.28s)}
+.g-puntos{display:flex;justify-content:center;gap:4px;margin-bottom:10px}
+.g-puntos button{all:unset;cursor:pointer;width:22px;height:22px;display:grid;place-items:center}
+.g-puntos button::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--border-2)}
+.g-puntos button.on::before{background:var(--accent);width:11px;height:11px}
+.g-nav{justify-content:space-between}.g-nav .btn{flex:1;justify-content:center}
+.g-ir{display:block;margin:12px auto 0}
+@keyframes gEntra{from{opacity:0;transform:translateY(8px)}}
+@keyframes gPulso{50%{box-shadow:0 0 0 7px var(--accent-soft)}}
+@keyframes gDedo{50%{transform:translateY(-6px)}}
+@keyframes gEscribe{from{width:0}}
+@keyframes gBarra{from{width:0}}
+@media (prefers-reduced-motion:reduce){.g-l,.g-l.tocar,.g-l.tocar::after,.g-in>span,.g-bar i{animation:none}}
 </style>
 </head>
 <body>
@@ -961,9 +992,10 @@ const VIEWS={
   inversiones:{t:'Inversiones',f:vInversiones},
   ajustes:{t:'Respaldo y ajustes',f:vAjustes},
   config:{t:'Configuración',f:vConfig},
+  ayuda:{t:'Cómo usar',f:()=>vAyuda()},
 };
 /* ---------- configuración (D.cfg) ---------- */
-const FIJAS=['resumen','ajustes','config'];
+const FIJAS=['resumen','ajustes','config','ayuda'];
 const cfgSec=k=>{D.cfg=D.cfg||{};D.cfg.secciones=D.cfg.secciones||{};return D.cfg.secciones[k]=D.cfg.secciones[k]||{}};
 const cuenta=()=>(D.cfg&&D.cfg.cuenta)||'Consorcio';
 // nombre de quien usa la app (en los datos y copiado en el dispositivo para saludar en la pantalla de bloqueo)
@@ -996,6 +1028,8 @@ function navMovil(){
 }
 // un ícono por sección del menú "Más"
 const MAS_IC={
+  ayuda:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/>',
+  inicio:'<path d="M8 5l11 7-11 7z"/>',
   plan:'<path d="M6 3h12v18H6z"/><path d="M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',
   vacaciones:'<path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9z"/><path d="M12 12v7a2 2 0 0 1-4 0"/>',
   consorcio:'<path d="M3 9l9-5 9 5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>',
@@ -1228,6 +1262,8 @@ function ponerNota(it,m,lineas){
   if(L.length){it.nota=it.nota||Array(12).fill(null);it.nota[m]=L}
   else if(it.nota){it.nota[m]=null;if(!it.nota.some(Boolean))delete it.nota}
 }
+// al guardar la nota, su total queda como monto del ítem (sin montos no lo toca; los automáticos se calculan solos)
+function guardarNota(it,m,lineas){ponerNota(it,m,lineas);const s=totalNota(notaLineas(it,m));if(!s||it.auto)return null;it.v[m]=s;return s}
 const totalNota=L=>L.reduce((s,l)=>s+(+String(l.m==null?'':l.m).replace(/\./g,'')||0),0);
 const notaFila=l=>`<li><input class="nm" type="text" inputmode="numeric" enterkeyhint="next" placeholder="Monto" aria-label="Monto" value="${l&&l.m!=null?miles(l.m):''}"><input class="nd" type="text" maxlength="80" enterkeyhint="next" placeholder="Detalle" aria-label="Detalle" value="${esc(l?l.d:'')}"><button type="button" class="x" data-n="quitar" aria-label="Quitar línea" title="Quitar línea">✕</button></li>`;
 // ventana de la nota: si ya existe, primero se muestra; "Editar" abre las líneas para escribir
@@ -1238,7 +1274,7 @@ function abrirNota(id,m,editar){
   el.innerHTML=`<div class="dlg nota" role="dialog" aria-modal="true" aria-labelledby="notaT"><h2 id="notaT">${esc(it.nombre)}</h2><p>${MESES[m]} ${U.anio}</p>
     ${ver?`<ol class="nota-ver">${L.map(l=>`<li><b>${l.m!=null?money(l.m):''}</b><span>${esc(l.d)}</span></li>`).join('')}</ol>`
       :`<ol class="nota-ed">${(L.length?L:[null]).map(notaFila).join('')}</ol><button type="button" class="btn sm nota-mas" data-n="mas">+ Siguiente</button>`}
-    <div class="nota-tot"><span>Total</span><b></b></div>
+    <div class="nota-tot"><span>Total${it.auto||ver?'':' <small class="muted">· queda como monto</small>'}</span><b></b></div>
     <div class="dlg-b"><button type="button" class="btn" data-n="cerrar">${ver?'Cerrar':'Cancelar'}</button><button type="button" class="btn primary" data-n="${ver?'editar':'guardar'}">${ver?'Editar':'Guardar'}</button></div></div>`;
   const leer=()=>[...el.querySelectorAll('.nota-ed li')].map(li=>({m:li.querySelector('.nm').value,d:li.querySelector('.nd').value}));
   const total=()=>{const s=totalNota(ver?L:leer()),c=el.querySelector('.nota-tot');c.hidden=!s;c.querySelector('b').textContent=money(s)};
@@ -1258,7 +1294,7 @@ function abrirNota(id,m,editar){
     if(n==='quitar'){const li=b.closest('li');if(li.parentNode.children.length>1)li.remove();else li.querySelectorAll('input').forEach(i=>i.value='');total();return}
     const nuevo=n==='guardar'?leer():null;el.remove();
     if(n==='editar')abrirNota(id,m,true);
-    else if(nuevo&&!bloqueada()){const x=findItem(id);if(!x)return;ponerNota(x,m,nuevo);commit();toast(notaLineas(x,m).length?'Nota guardada ✓':'Nota borrada')}});
+    else if(nuevo&&!bloqueada()){const x=findItem(id);if(!x)return;const s=guardarNota(x,m,nuevo);commit();toast(s!=null?'Nota guardada ✓ · monto: '+money(s):notaLineas(x,m).length?'Nota guardada ✓':'Nota borrada')}});
   document.body.appendChild(el);total();(el.querySelector('.nm')||el.querySelector('.primary')).focus();
 }
 // nombre del ítem: texto fijo; editable solo en el modo Editar
@@ -3315,9 +3351,9 @@ Object.assign(ACT,{
 });
 
 /* ---- aviso de versión nueva (la app abierta no se entera sola), con el detalle de los cambios ---- */
-const VERSION='20261230224213';
+const VERSION='20261230225029';
 // ⚠ Actualizar esta lista antes de cada subida (una sola línea, JSON): la app abierta la lee de la versión nueva.
-const NOVEDADES=["Notas en cada ítem de Gasto mensual: líneas numeradas con monto y detalle","Las notas salen en la imagen que compartes"];
+const NOVEDADES=["Nueva guía «Cómo usar» en el menú Más, con animaciones por sección","El total de una nota se pone solo como monto del ítem"];
 const listaNovedades=l=>`<ul class="nov">${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
 let versionVista=0;
 function avisoVersion(cambios){
@@ -3367,6 +3403,95 @@ let atajoCompra=/[?&]compra\b/.test(location.search);
   if(atajoCompra&&document.getElementById('ob').hidden){atajoCompra=false;try{history.replaceState(history.state,'',location.pathname)}catch(e){}setTimeout(()=>{if(!bloqueada())qaAbrir()},300)}
 }}
 aplicarPrefs();
+
+/* ---- Cómo usar: guía animada por módulo ----
+   ⚠ Cada vez que se agregue algo relevante a la app, sumarlo aquí (las pruebas exigen una guía por sección).
+   Cada paso es [título, explicación, pantalla]. La pantalla es una lista de líneas:
+   "#título" · "nombre|valor" · "[botón]" · ">texto que se escribe" · "%70" barra · "+resultado" · "*" al inicio = tocar ahí */
+const GUIA={
+  inicio:{t:'Primeros pasos',d:'Cómo moverte por la app',pasos:[
+    ['La barra de abajo','Resumen, Gasto, Compras y Abonos quedan a mano. Todo lo demás está en el botón Más.',['#NIDO','Resumen · Gasto · Compras · Abonos|','*[☰ Más]','+Ahí están las otras secciones y esta guía']],
+    ['Anotar una compra','El botón + Compra del centro sirve desde cualquier pantalla.',['*[+ Compra]','>Supermercado','>25.000','+Compra guardada ✓']],
+    ['Tus datos son tuyos','Se guardan solo en este teléfono. Haz un respaldo de vez en cuando para no perderlos.',['#Respaldo y ajustes','*[Descargar respaldo]','+Archivo guardado ✓']]]},
+  resumen:{d:'El mes de un vistazo',pasos:[
+    ['Cuánto queda','Arriba ves el disponible aproximado del mes. Es referencial: toca el número para ver de dónde sale.',['#Disponible de diciembre','*|$350.000','+A favor $2.000.000 · gastos $1.650.000']],
+    ['Cuentas del mes','Cada categoría con su avance. El círculo muestra cuánto ya está pagado.',['#Cuentas de diciembre','Servicios|$120.000','%100','Tarjeta|$300.000','%40']],
+    ['Cierre y privacidad','En Cierre del mes ves qué subió y qué quedó sin pagar. Con el ojo ocultas los montos.',['*[👁 Ocultar montos]','Disponible|••••••','+Toca de nuevo para verlos']]]},
+  presupuesto:{d:'Anotar y pagar los gastos del mes',pasos:[
+    ['Abre una categoría','Elige el mes con las flechas y toca una categoría para ver sus ítems.',['#‹ Diciembre ›','*Servicios|$120.000','+Luz|$45.000','+Agua|$20.000']],
+    ['Escribe el monto','Puedes escribir una suma como en Excel. Copiar del mes anterior te ahorra digitar.',['#Luz','*>=30000+15000','+45.000']],
+    ['Marca lo pagado','El ✓ de la izquierda marca el ítem como pagado.',['*✓ Luz|$45.000','+Pagado ✓']],
+    ['Notas con detalle','El ícono junto al nombre abre líneas numeradas con monto y detalle. El total queda como monto del ítem.',['*📝 Almuerzos|','>15.000 sábado','>15.000 domingo','+Monto del ítem: $30.000']],
+    ['Compartir','Envía una categoría o el mes completo como imagen, con sus notas.',['*[Compartir]','+Imagen lista para WhatsApp']]]},
+  plan:{d:'Saber si va a alcanzar',pasos:[
+    ['Tu renta','Anota tu renta mensual y desde qué mes. Los bonos van en ingresos extra.',['#Ingresos','Renta mensual|','>2.000.000','*[Guardar]','+A favor actualizado']],
+    ['Planifica un gasto','Una compra grande o en cuotas: ves cómo afecta los próximos meses.',['>Notebook','>600.000 en 6 cuotas','*[Agregar]','+$100.000 por mes']],
+    ['Próximos 12 meses','Cada mes muestra lo que tienes a favor, los gastos y el saldo. Toca un mes para ver el detalle.',['*Enero|+$350.000','Febrero|+$200.000','Marzo|−$80.000']]]},
+  compras:{d:'Compras con tarjeta, cuotas y suscripciones',pasos:[
+    ['Registra la compra','Indica qué fue, el monto, la tarjeta y si es en cuotas. El día de corte decide en qué mes se cobra.',['>Zapatillas','>60.000','Tarjeta|BCI','*[Guardar]','+Aparece sola en Gasto mensual']],
+    ['Suscripciones','Las que se repiten cada mes se registran una vez y se suman solas hasta que las canceles.',['#Suscripciones','Música|$5.000','*[Cancelar]','+Deja de sumar desde ahora']],
+    ['Buscar','Elige mes y tarjeta, o escribe un nombre, y mira las compras con su total.',['*[Buscar]','Mes|Diciembre','Tarjeta|BCI','+3 compras · $120.000']],
+    ['¿Te equivocaste?','Después de borrar algo aparece Deshacer durante unos segundos.',['Compra eliminada|','*[Deshacer]','+Recuperada ✓']]]},
+  abonos:{d:'Apartar plata para pagar la tarjeta',pasos:[
+    ['Registra un abono','Marca las compras que vas a cubrir, revisa el monto y abona. Esa plata queda reservada en tu cuenta.',['*☐ Zapatillas|$60.000','Monto|$60.000','*[Abonar]','+Reservado ✓']],
+    ['Retira para pagar','Cuando llega la cuenta, retira lo que habías apartado.',['#Retiros para pagar','*[Retirar $60.000]','+Retirado ✓']],
+    ['Marca el pago','Retirar no es pagar: la compra queda pagada cuando la marcas ✓ en Gasto mensual.',['*✓ Tarjeta BCI|$60.000','+Pagada ✓']]]},
+  vacaciones:{d:'Ahorro del grupo y metas personales',pasos:[
+    ['Ahorro familiar','Cada abono anota cuánto puso cada persona.',['#Registrar abono','Aportante 1|','>50.000','*[Guardar]','+Total acumulado $350.000']],
+    ['Metas personales','En Personal creas una actividad con su meta y vas abonando.',['#Concierto · meta $100.000','%40','*[+ Abono]','%70']],
+    ['Compartir','Manda el detalle como imagen al grupo.',['*[Compartir imagen]','+Imagen lista']]]},
+  consorcio:{d:'Qué plata hay en la cuenta de ahorro',pasos:[
+    ['Saldo calculado','Suma lo que tienes apartado: cuotas, compras, vacaciones y fondos.',['#Saldo calculado','|$900.000','Abonos|$400.000','Vacaciones|$350.000','Fondos|$150.000']],
+    ['Compara con el banco','Escribe el saldo real de la cartola y verás la diferencia (intereses o algo sin anotar).',['Saldo real|','*>905.000','+Diferencia: +$5.000']],
+    ['Fondos guardados','Dinero extra que dejas ahí. Si usas una parte, baja el monto.',['*[+ Agregar fondo]','+Arreglos casa|$150.000']]]},
+  emergencia:{d:'Tu colchón para imprevistos',pasos:[
+    ['Crea el fondo','Di dónde está guardado, si genera intereses y la meta.',['#Crea tu fondo','>Banco','>Meta 1.000.000','*[Guardar]']],
+    ['Agrega montos','Cada aporte o retiro queda en los movimientos y ves cuánto te falta.',['#Agregar monto','>100.000','*[Agregar]','%35','+Vas en 35% de la meta']]]},
+  inversiones:{d:'Lo que has aportado y cuánto vale',pasos:[
+    ['Agrega una plataforma','Una por cada lugar donde inviertes.',['*[+ Agregar plataforma]','+Mi plataforma|']],
+    ['Aportes y valor','Anota cada aporte y, cuando quieras, el valor actual para ver la ganancia.',['Aportado|$500.000','Valor actual|','*>540.000','+Ganancia +$40.000']]]},
+  ajustes:{d:'Respaldos, Excel y actualizaciones',pasos:[
+    ['Respalda','Descarga un archivo o súbelo a Google Drive. Puedes protegerlo con clave: si la olvidas, no se puede abrir.',['*[Descargar respaldo]','+Con clave 🔒']],
+    ['Recupera','Antes de restaurar o borrar todo, la app guarda una copia automática por si te arrepientes.',['*[Cargar respaldo…]','+Copia anterior guardada']],
+    ['Actualizaciones','Cuando hay una versión nueva aparece un aviso con los cambios.',['*[Buscar actualizaciones]','+Ya tienes la última versión ✓']]]},
+  config:{d:'Dejar la app a tu gusto',pasos:[
+    ['Apariencia','Elige tema claro, oscuro o de color, y activa Letra grande si la necesitas.',['#Apariencia','Tema|Automático','*☐ Letra grande|','+Texto más grande ✓']],
+    ['Seguridad','Con un PIN tus datos quedan cifrados en el teléfono. No lo olvides.',['*[Crear PIN]','+● ● ● ●']],
+    ['A tu medida','Cambia nombres u oculta secciones, y administra tarjetas, aportantes y categorías.',['#Secciones','Inversiones|Visible','*[Ocultar]','+Sale del menú']]]}
+};
+const guiaNombre=k=>GUIA[k].t||vt(k);
+const guiaClaves=()=>Object.keys(GUIA).filter(k=>!VIEWS[k]||visible(k));
+function guiaPantalla(lineas){
+  let marcado=false;
+  return lineas.map((l,i)=>{
+    let tocar='';if(l[0]==='*'){l=l.slice(1);tocar=marcado?'':' tocar';marcado=true}
+    let cls='g-l',h;
+    if(l[0]==='#')h=`<b>${esc(l.slice(1))}</b>`;
+    else if(l[0]==='['){cls+=' g-c';h=`<span class="g-b">${esc(l.slice(1,-1))}</span>`}
+    else if(l[0]==='>'){const x=l.slice(1);h=`<span class="g-in"><span style="--n:${x.length}">${esc(x)}</span></span>`}
+    else if(l[0]==='%'){h=`<span class="g-bar"><i style="width:${+l.slice(1)}%"></i></span>`}
+    else if(l[0]==='+'){const[a,b]=l.slice(1).split('|');cls+=' g-ok';h=b!=null?`<span>${esc(a)}</span><span>${esc(b)}</span>`:`<span>${esc(a)}</span>`}
+    else{const[a,b]=l.split('|');h=`<span>${esc(a)}</span><span class="g-v">${esc(b||'')}</span>`}
+    return `<div class="${cls}${tocar}" style="--i:${i}"${tocar?' data-act="guiaSig" role="button" tabindex="0"':''}>${h}</div>`}).join('');
+}
+function vAyuda(){
+  const k=U.guia&&GUIA[U.guia]&&guiaClaves().includes(U.guia)?U.guia:null;
+  if(!k)return `<p class="small muted" style="margin-top:0">Elige una sección y mira cómo funciona, paso a paso.</p><div class="g-lista">${guiaClaves().map(c=>
+    `<button type="button" class="card" data-act="guiaVer" data-g="${c}"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24">${MAS_IC[c]||MAS_IC.ayuda}</svg></span><span><b>${esc(guiaNombre(c))}</b><small>${esc(GUIA[c].d)}</small></span></button>`).join('')}</div>`;
+  const P=GUIA[k].pasos,n=Math.min(Math.max(U.guiaPaso||0,0),P.length-1),[titulo,texto,lineas]=P[n],ult=n===P.length-1;
+  return `<button type="button" class="btn sm" data-act="guiaVer" data-g="">‹ Todas las guías</button>
+  <div class="card g-guia" style="margin-top:12px"><div class="small muted">${esc(guiaNombre(k))} · paso ${n+1} de ${P.length}</div><h2 style="margin:4px 0 10px">${esc(titulo)}</h2>
+    <div class="g-tel">${guiaPantalla(lineas)}</div>
+    <p>${esc(texto)}</p>
+    <div class="g-puntos">${P.map((_,i)=>`<button type="button" class="${i===n?'on':''}" data-act="guiaPaso" data-n="${i}" aria-label="Paso ${i+1}"></button>`).join('')}</div>
+    <div class="rowgap g-nav"><button type="button" class="btn" data-act="guiaPaso" data-n="${n-1}" ${n?'':'disabled'}>Anterior</button><button type="button" class="btn primary" data-act="guiaSig">${ult?'Terminar':'Siguiente'}</button></div>
+    ${VIEWS[k]?`<button type="button" class="lnk g-ir" data-act="go" data-v="${k}">Ir a ${esc(guiaNombre(k))} →</button>`:''}</div>`;
+}
+Object.assign(ACT,{
+  guiaVer:d=>{U.guia=d.g||null;U.guiaPaso=0;render();window.scrollTo(0,0)},
+  guiaPaso:d=>{U.guiaPaso=+d.n;render()},
+  guiaSig:()=>{const g=GUIA[U.guia];if(!g)return;const n=(U.guiaPaso||0)+1;if(n>=g.pasos.length){ACT.guiaVer({g:''});return}U.guiaPaso=n;render()},
+});
 
 {const s=SEC.rec&&sesValida();if(s)abrirConRaw(unb64(s.k)).catch(()=>{sesBorrar();render()});else render()}
 if(obNecesario())obIniciar(); // primer uso en este dispositivo: bienvenida sobre la app
