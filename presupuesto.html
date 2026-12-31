@@ -644,91 +644,33 @@ html.grande #main,html.grande .qa-hoja,html.grande .dlg{zoom:1.14}
 .nota-ed .nm{text-align:right;font-weight:600}.nota-ed .nd{grid-column:2/4;grid-row:2}.nota-ed .x{grid-column:3;grid-row:1}
 .nota-mas{display:block;width:100%;margin-bottom:10px}
 .nota-tot{display:flex;justify-content:space-between;margin:0 0 14px;font-size:15px}.nota-tot[hidden]{display:none}
-.g-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.g-lista button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
-.g-lista button:focus-visible{outline:2px solid var(--accent)}
-.g-lista .mi{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
-.g-lista svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.g-lista small{display:block;color:var(--muted);font-size:12px}
-.g-guia{max-width:460px}
-.g-tel{border:1px solid var(--border-2);border-radius:18px;background:var(--surface-2);padding:14px;min-height:210px;display:flex;flex-direction:column;justify-content:center;gap:8px}
-.g-l{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border-radius:10px;padding:9px 12px;font-size:14px;animation:gEntra .35s ease both;animation-delay:calc(var(--i)*.28s)}
-.g-l.g-c{justify-content:center;background:none;padding:2px}
-.g-b{background:var(--accent);color:#fff;border-radius:9px;padding:9px 18px;font-weight:600}
-.g-v{font-weight:650;margin-left:auto}
-.g-ok{background:var(--accent-soft);color:var(--accent);font-weight:600}
-.g-l.tocar{cursor:pointer;position:relative;outline:2px solid var(--accent);outline-offset:1px;animation:gEntra .35s ease both,gPulso 1.4s ease-in-out infinite;animation-delay:calc(var(--i)*.28s),1s}
-.g-l.tocar::after{content:'👆';position:absolute;right:10px;bottom:-12px;font-size:20px;animation:gDedo 1.4s ease-in-out infinite}
-.g-in{display:block;width:100%;border:1px solid var(--border-2);border-radius:8px;padding:5px 9px}
-.g-in>span{display:block;width:fit-content;max-width:100%;overflow:hidden;white-space:nowrap;animation:gEscribe .9s steps(var(--n)) both;animation-delay:calc(var(--i)*.28s + .2s)}
-.g-bar{display:block;width:100%;height:8px;border-radius:6px;background:var(--border);overflow:hidden}
-.g-bar i{display:block;height:100%;background:var(--accent);animation:gBarra .9s ease both;animation-delay:calc(var(--i)*.28s)}
-.g-puntos{display:flex;justify-content:center;gap:4px;margin-bottom:10px}
-.g-puntos button{all:unset;cursor:pointer;width:22px;height:22px;display:grid;place-items:center}
-.g-puntos button::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--border-2)}
-.g-puntos button.on::before{background:var(--accent);width:11px;height:11px}
-.g-nav{justify-content:space-between}.g-nav .btn{flex:1;justify-content:center}
-.g-ir{display:block;margin:12px auto 0}
-@keyframes gEntra{from{opacity:0;transform:translateY(8px)}}
-@keyframes gPulso{50%{box-shadow:0 0 0 7px var(--accent-soft)}}
-@keyframes gDedo{50%{transform:translateY(-6px)}}
-@keyframes gEscribe{from{width:0}}
-@keyframes gBarra{from{width:0}}
-@media (prefers-reduced-motion:reduce){.g-l,.g-l.tocar,.g-l.tocar::after,.g-in>span,.g-bar i{animation:none}}
-.g-tareas button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;padding:13px 2px;border-bottom:1px solid var(--border);font-size:15px}
-.g-tareas button:last-child{border-bottom:0}.g-tareas i{font-style:normal;color:var(--accent);font-size:22px;line-height:1}
-.g-tareas button:focus-visible,.g-ruta button:focus-visible{outline:2px solid var(--accent)}
-.g-ruta{list-style:none;counter-reset:r;margin:0;padding:0}
-.g-ruta li{counter-increment:r;display:flex;gap:12px;position:relative;padding-bottom:14px}
-.g-ruta li::before{content:counter(r);flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:700;font-size:13px;z-index:1}
-.g-ruta li:not(:last-child)::after{content:'';position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--accent-soft)}
-.g-ruta button{all:unset;cursor:pointer}.g-ruta b,.g-ruta small{display:block}.g-ruta small{color:var(--muted);font-size:13px}
-.g-sub{margin:18px 0 10px}
-.g-pal{margin-top:12px}.g-pal dt{font-weight:700;margin-top:10px}.g-pal dd{margin:2px 0 0;color:var(--text-2);font-size:13px}
-.g-donde{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:4px 10px;font-size:12px;font-weight:600;margin-bottom:8px}
-.g-pista{margin:0 0 8px;font-size:13px;font-weight:600;text-align:center;color:var(--accent)}
-.g-pista .d,.g-guia.hecho .g-pista .a{display:none}.g-guia.hecho .g-pista .d{display:inline}
-.g-guia:not(.hecho) .g-l.tocar~.g-l{display:none}
-.g-guia.hecho .g-l.tocar{animation:none;outline-color:transparent}.g-guia.hecho .g-l.tocar::after{display:none}
-.g-tareas button>span{display:flex;align-items:center;gap:10px}
-.g-tareas em{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
-.g-tareas em svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.g-tel{position:relative;overflow:hidden;box-sizing:border-box;width:100%;max-width:300px;height:390px;margin:0 auto;padding:0;gap:0;justify-content:flex-start;border:3px solid var(--border-2);border-radius:28px;--d:0s}
-.g-tel.demo-barra{--d:1.7s}.g-tel.demo-mas{--d:3.5s}
-.g-top{display:flex;justify-content:space-between;align-items:center;padding:0 12px;height:40px;flex:none;border-bottom:1px solid var(--border);font-size:12px;letter-spacing:.12em}
-.g-mas{letter-spacing:0;border:1px solid var(--border-2);border-radius:7px;padding:3px 8px;font-weight:600}
-.g-cuerpo{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:7px;padding:8px 10px}
-.g-aviso{text-align:center;font-size:12px;color:var(--text-2)}
-.g-barra{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;height:52px;flex:none;border-top:1px solid var(--border);background:var(--surface);text-align:center}
-.g-barra span{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted)}
-.g-barra small{font-size:9px}
-.g-barra svg,.g-hoja svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.g-barra span.ilum{color:var(--accent);font-weight:700}
-.g-barra .g-fab{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-size:20px;justify-content:center;margin:0 auto}
-.g-mas.ilum{border-color:var(--accent);color:var(--accent)}
-.g-hoja{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:16px 16px 0 0;border-top:1px solid var(--border-2);box-shadow:0 -8px 22px rgba(0,0,0,.3);z-index:2;animation:gHoja 3.5s ease both}
-.g-hoja div{display:flex;align-items:center;gap:10px;height:28px;padding:0 16px;font-size:12px;color:var(--text-2)}
-.g-hoja div.ilum{animation:gElige .3s 2.6s both}
-.g-mano{position:absolute;z-index:3;left:50%;top:50%;width:0;height:0;pointer-events:none}
-.g-mano::before{content:'';position:absolute;left:-16px;top:-16px;width:32px;height:32px;border-radius:50%;border:3px solid var(--accent);opacity:0}
-.g-mano::after{content:'👆';position:absolute;left:-9px;top:-4px;font-size:26px}
-.demo-barra .g-mano{animation:gIr 1.8s ease both}
-.demo-barra .g-mano::before{animation:gOnda .5s 1.1s}
-.demo-mas .g-mano{animation:gIrMas 3.4s ease both}
-.demo-mas .g-mano::before{animation:gOnda .5s .9s,gOnda .5s 2.6s}
-@keyframes gIr{0%{left:50%;top:45%;opacity:0}15%{opacity:1}60%,85%{left:var(--x);top:var(--y);opacity:1}100%{left:var(--x);top:var(--y);opacity:0}}
-@keyframes gIrMas{0%{left:50%;top:50%;opacity:0}8%{opacity:1}26%,42%{left:calc(100% - 36px);top:20px;opacity:1}74%,88%{left:62%;top:var(--y);opacity:1}100%{left:62%;top:var(--y);opacity:0}}
-@keyframes gHoja{0%,30%{transform:translateY(100%)}42%,86%{transform:none}100%{transform:translateY(100%);visibility:hidden}}
-@keyframes gElige{to{background:var(--accent-soft);color:var(--accent);font-weight:700}}
-@keyframes gOnda{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
-.g-cuerpo .g-l{animation-delay:calc(var(--d) + var(--i)*.28s)}
-.g-cuerpo .g-l.tocar{animation-delay:calc(var(--d) + var(--i)*.28s),calc(var(--d) + .6s)}
-.g-cuerpo .g-l.tocar::after{animation:gDemo 2.2s ease-in-out var(--d) infinite both}
-.g-cuerpo .g-in>span{animation-delay:calc(var(--d) + var(--i)*.28s + .2s)}
-.g-cuerpo .g-bar i{animation-delay:calc(var(--d) + var(--i)*.28s)}
-@keyframes gDemo{0%{transform:translate(-90px,40px);opacity:0}15%{opacity:1}50%{transform:translate(0,0) scale(1)}62%{transform:translate(0,-3px) scale(.75)}74%,90%{transform:translate(0,0) scale(1);opacity:1}100%{opacity:0}}
-.g-ver{display:block;margin:8px auto 0}
-@media (prefers-reduced-motion:reduce){.g-mano,.g-hoja{display:none}.g-tel{--d:0s!important}.g-cuerpo .g-l,.g-cuerpo .g-l.tocar,.g-cuerpo .g-l.tocar::after,.g-cuerpo .g-in>span,.g-cuerpo .g-bar i{animation:none}}
+.f-intro{margin-top:0;font-size:15px}.f-sub{margin:16px 0 10px}
+.f-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.f-lista.chica{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.f-lista button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;border-radius:16px;padding:16px 14px;font-size:16px;font-weight:700;line-height:1.3}
+.f-lista.chica button{flex-direction:column;text-align:center;gap:8px;font-size:14px}
+.f-lista button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.f-lista .f0{background:#ffd21f;color:#231a00}.f-lista .f1{background:#3ddc97;color:#04261a}.f-lista .f2{background:#ff9a76;color:#3a1003}.f-lista .f3{background:#7cc4ff;color:#04213d}
+.f-lista em{flex:none;display:grid;place-items:center;width:34px;height:34px}
+.f-lista svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f-pal{margin-top:16px}.f-pal dt{font-weight:700;margin-top:10px}.f-pal dd{margin:2px 0 0;color:var(--text-2);font-size:13px}
+.foco{position:fixed;inset:0;z-index:55;overflow:hidden;touch-action:none}
+.f-luz{position:absolute;box-sizing:border-box;border:4px solid #ffd21f;border-radius:14px;box-shadow:0 0 0 200vmax rgba(0,0,0,.8);cursor:pointer;transition:left .3s,top .3s,width .3s,height .3s}
+.f-luz::after{content:'';position:absolute;inset:-9px;border:3px solid #ffd21f;border-radius:19px;animation:fOnda 1.2s ease-out infinite}
+.f-luz i{position:absolute;right:2px;bottom:-34px;font-style:normal;font-size:32px;animation:fDedo 1.2s ease-in-out infinite}
+.f-luz.bajo i{bottom:auto;top:-36px;transform:scaleY(-1)}
+.f-luz.bajo i{animation:none}
+.f-luz.sin{border:0}.f-luz.sin::after,.f-luz.sin i{display:none}
+.f-globo{position:absolute;left:12px;right:12px;max-width:420px;margin:0 auto;box-sizing:border-box;background:#ffd21f;color:#231a00;border-radius:18px;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.45);transition:top .3s}
+.foco.moviendo .f-globo,.foco.moviendo .f-luz i{opacity:0}
+.f-txt{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700;line-height:1.3}
+.f-txt b{flex:none;width:36px;height:36px;border-radius:50%;background:#231a00;color:#ffd21f;display:grid;place-items:center}
+.f-bot{display:flex;align-items:center;gap:8px;margin-top:12px}.f-bot small{margin-right:auto;font-weight:600}
+.f-bot button{font:inherit;font-size:14px;font-weight:700;cursor:pointer;border-radius:10px;padding:9px 12px;border:2px solid #231a00;background:transparent;color:#231a00}
+.f-bot button.pri{background:#231a00;color:#ffd21f}.f-bot button[hidden]{display:none}
+@keyframes fOnda{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.08)}}
+@keyframes fDedo{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.f-luz,.f-globo{transition:none}.f-luz::after,.f-luz i{animation:none}}
 </style>
 </head>
 <body>
@@ -3405,9 +3347,9 @@ Object.assign(ACT,{
 });
 
 /* ---- aviso de versión nueva (la app abierta no se entera sola), con el detalle de los cambios ---- */
-const VERSION='20261230231341';
+const VERSION='20261230234342';
 // ⚠ Actualizar esta lista antes de cada subida (una sola línea, JSON): la app abierta la lee de la versión nueva.
-const NOVEDADES=["«Cómo usar» con un mini teléfono: una mano te muestra qué menú tocar"];
+const NOVEDADES=["«Cómo usar» nuevo: te muestra en tu propia app dónde tocar"];
 const listaNovedades=l=>`<ul class="nov">${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
 let versionVista=0;
 function avisoVersion(cambios){
@@ -3458,127 +3400,107 @@ let atajoCompra=/[?&]compra\b/.test(location.search);
 }}
 aplicarPrefs();
 
-/* ---- Cómo usar: guía animada por módulo ----
-   ⚠ Cada vez que se agregue algo relevante a la app, sumarlo aquí (las pruebas exigen una guía por sección).
-   Cada paso es [título, explicación, pantalla]. La pantalla es una lista de líneas:
-   "#título" · "nombre|valor" · "[botón]" · ">texto que se escribe" · "%70" barra · "+resultado" · "*" al inicio = tocar ahí */
-const GUIA={
-  inicio:{t:'Primeros pasos',d:'Cómo moverte por la app',pasos:[
-    ['La barra de abajo','Resumen, Gasto, Compras y Abonos quedan a mano. Todo lo demás está en el botón Más.',['#NIDO','Resumen · Gasto · Compras · Abonos|','*[☰ Más]','+Ahí están las otras secciones y esta guía']],
-    ['Anotar una compra','El botón + Compra del centro sirve desde cualquier pantalla.',['*[+ Compra]','>Supermercado','>25.000','+Compra guardada ✓']],
-    ['Tus datos son tuyos','Se guardan solo en este teléfono. Haz un respaldo de vez en cuando para no perderlos.',['#Respaldo y ajustes','*[Descargar respaldo]','+Archivo guardado ✓']]]},
-  resumen:{d:'El mes de un vistazo',pasos:[
-    ['Cuánto queda','Arriba ves el disponible aproximado del mes. Es referencial: toca el número para ver de dónde sale.',['#Disponible de diciembre','*|$350.000','+A favor $2.000.000 · gastos $1.650.000']],
-    ['Cuentas del mes','Cada categoría con su avance. El círculo muestra cuánto ya está pagado.',['#Cuentas de diciembre','Servicios|$120.000','%100','Tarjeta|$300.000','%40']],
-    ['Cierre y privacidad','En Cierre del mes ves qué subió y qué quedó sin pagar. Con el ojo ocultas los montos.',['*[👁 Ocultar montos]','Disponible|••••••','+Toca de nuevo para verlos']]]},
-  presupuesto:{d:'Anotar y pagar los gastos del mes',pasos:[
-    ['Abre una categoría','Elige el mes con las flechas y toca una categoría para ver sus ítems.',['#‹ Diciembre ›','*Servicios|$120.000','+Luz|$45.000','+Agua|$20.000']],
-    ['Escribe el monto','Puedes escribir una suma como en Excel. Copiar del mes anterior te ahorra digitar.',['#Luz','*>=30000+15000','+45.000']],
-    ['Marca lo pagado','El ✓ de la izquierda marca el ítem como pagado.',['*✓ Luz|$45.000','+Pagado ✓']],
-    ['Notas con detalle','El ícono junto al nombre abre líneas numeradas con monto y detalle. El total queda como monto del ítem.',['*📝 Almuerzos|','+1. $15.000 · sábado','+2. $15.000 · domingo','+Monto del ítem: $30.000']],
-    ['Compartir','Envía una categoría o el mes completo como imagen, con sus notas.',['*[Compartir]','+Imagen lista para WhatsApp']]]},
-  plan:{d:'Saber si va a alcanzar',pasos:[
-    ['Tu renta','Anota tu renta mensual y desde qué mes. Los bonos van en ingresos extra.',['#Ingresos','Renta mensual|','>2.000.000','*[Guardar]','+A favor actualizado']],
-    ['Planifica un gasto','Una compra grande o en cuotas: ves cómo afecta los próximos meses.',['>Notebook','>600.000 en 6 cuotas','*[Agregar]','+$100.000 por mes']],
-    ['Próximos 12 meses','Cada mes muestra lo que tienes a favor, los gastos y el saldo. Toca un mes para ver el detalle.',['*Enero|+$350.000','Febrero|+$200.000','Marzo|−$80.000']]]},
-  compras:{d:'Compras con tarjeta, cuotas y suscripciones',pasos:[
-    ['Registra la compra','Indica qué fue, el monto, la tarjeta y si es en cuotas. El día de corte decide en qué mes se cobra.',['>Zapatillas','>60.000','Tarjeta|BCI','*[Guardar]','+Aparece sola en Gasto mensual']],
-    ['Suscripciones','Las que se repiten cada mes se registran una vez y se suman solas hasta que las canceles.',['#Suscripciones','Música|$5.000','*[Cancelar]','+Deja de sumar desde ahora']],
-    ['Buscar','Elige mes y tarjeta, o escribe un nombre, y mira las compras con su total.',['*[Buscar]','Mes|Diciembre','Tarjeta|BCI','+3 compras · $120.000']],
-    ['¿Te equivocaste?','Después de borrar algo aparece Deshacer durante unos segundos.',['Compra eliminada|','*[Deshacer]','+Recuperada ✓']]]},
-  abonos:{d:'Apartar plata para pagar la tarjeta',pasos:[
-    ['Registra un abono','Marca las compras que vas a cubrir, revisa el monto y abona. Esa plata queda reservada en tu cuenta.',['*☐ Zapatillas|$60.000','Monto|$60.000','*[Abonar]','+Reservado ✓']],
-    ['Retira para pagar','Cuando llega la cuenta, retira lo que habías apartado.',['#Retiros para pagar','*[Retirar $60.000]','+Retirado ✓']],
-    ['Marca el pago','Retirar no es pagar: la compra queda pagada cuando la marcas ✓ en Gasto mensual.',['*✓ Tarjeta BCI|$60.000','+Pagada ✓']]]},
-  vacaciones:{d:'Ahorro del grupo y metas personales',pasos:[
-    ['Ahorro familiar','Cada abono anota cuánto puso cada persona.',['#Registrar abono','Aportante 1|','>50.000','*[Guardar]','+Total acumulado $350.000']],
-    ['Metas personales','En Personal creas una actividad con su meta y vas abonando.',['#Concierto · meta $100.000','%40','*[+ Abono]','%70']],
-    ['Compartir','Manda el detalle como imagen al grupo.',['*[Compartir imagen]','+Imagen lista']]]},
-  consorcio:{d:'Qué plata hay en la cuenta de ahorro',pasos:[
-    ['Saldo calculado','Suma lo que tienes apartado: cuotas, compras, vacaciones y fondos.',['#Saldo calculado','|$900.000','Abonos|$400.000','Vacaciones|$350.000','Fondos|$150.000']],
-    ['Compara con el banco','Escribe el saldo real de la cartola y verás la diferencia (intereses o algo sin anotar).',['Saldo real|','*>905.000','+Diferencia: +$5.000']],
-    ['Fondos guardados','Dinero extra que dejas ahí. Si usas una parte, baja el monto.',['*[+ Agregar fondo]','+Arreglos casa|$150.000']]]},
-  emergencia:{d:'Tu colchón para imprevistos',pasos:[
-    ['Crea el fondo','Di dónde está guardado, si genera intereses y la meta.',['#Crea tu fondo','>Banco','>Meta 1.000.000','*[Guardar]']],
-    ['Agrega montos','Cada aporte o retiro queda en los movimientos y ves cuánto te falta.',['#Agregar monto','>100.000','*[Agregar]','%35','+Vas en 35% de la meta']]]},
-  inversiones:{d:'Lo que has aportado y cuánto vale',pasos:[
-    ['Agrega una plataforma','Una por cada lugar donde inviertes.',['*[+ Agregar plataforma]','+Mi plataforma|']],
-    ['Aportes y valor','Anota cada aporte y, cuando quieras, el valor actual para ver la ganancia.',['Aportado|$500.000','Valor actual|','*>540.000','+Ganancia +$40.000']]]},
-  ajustes:{d:'Respaldos, Excel y actualizaciones',pasos:[
-    ['Respalda','Descarga un archivo o súbelo a Google Drive. Puedes protegerlo con clave: si la olvidas, no se puede abrir.',['*[Descargar respaldo]','+Con clave 🔒']],
-    ['Recupera','Antes de restaurar o borrar todo, la app guarda una copia automática por si te arrepientes.',['*[Cargar respaldo…]','+Copia anterior guardada']],
-    ['Actualizaciones','Cuando hay una versión nueva aparece un aviso con los cambios.',['*[Buscar actualizaciones]','+Ya tienes la última versión ✓']]]},
-  config:{d:'Dejar la app a tu gusto',pasos:[
-    ['Apariencia','Elige tema claro, oscuro o de color, y activa Letra grande si la necesitas.',['#Apariencia','Tema|Automático','*☐ Letra grande|','+Texto más grande ✓']],
-    ['Seguridad','Con un PIN tus datos quedan cifrados en el teléfono. No lo olvides.',['*[Crear PIN]','+● ● ● ●']],
-    ['A tu medida','Cambia nombres u oculta secciones, y administra tarjetas, aportantes y categorías.',['#Secciones','Inversiones|Visible','*[Ocultar]','+Sale del menú']]]}
+/* ---- Cómo usar: recorrido sobre la app real (oscurece todo, ilumina un botón y da UNA instrucción) ----
+   ⚠ Cada vez que se agregue algo relevante a la app, sumar su paso aquí (las pruebas exigen un recorrido por sección).
+   Paso = [instrucción, selectores del botón, opciones {v:vista, mas:menú abierto, cat:categoría abierta, tab:pestaña de Compras}].
+   La guía nunca toca tus datos: el toque sobre lo iluminado solo avanza al paso siguiente. */
+const enMenu=k=>[`#tabbar [data-v="${k}"]`,`#nav [data-v="${k}"]`];
+// cómo se llega a una sección: barra de abajo, o Más y luego la sección
+const llegar=k=>['resumen','presupuesto','compras','abonos'].includes(k)
+  ?[[()=>'Toca '+(k==='presupuesto'?'Gasto':vt(k)),enMenu(k),{v:k==='resumen'?'presupuesto':'resumen'}]]
+  :[['Toca Más',['#masBtn',`#nav [data-v="${k}"]`],{v:'resumen'}],[()=>'Toca '+vt(k),[`#mas [data-v="${k}"]`,`#nav [data-v="${k}"]`],{v:'resumen',mas:true}]];
+const pasos=(k,l)=>llegar(k).concat(l.map(([t,s,o])=>[t,s,Object.assign({v:k},o)]));
+const RECORRIDOS={
+  inicio:{t:'Primeros pasos',pasos:[['Abajo están las secciones que más usas',['#tabbar','#nav'],{v:'resumen'}],['Con + Compra anotas lo que compras',['#fab'],{v:'resumen'}],['Todo lo demás está en Más',['#masBtn','#nav'],{v:'resumen'}]]},
+  resumen:{pasos:pasos('resumen',[['Aquí ves cuánta plata te queda',['.dp']],['Las cuentas del mes y cuánto llevas pagado',['.rc-row','.rc-hero']],['El ojo esconde los montos',['.ojo']]])},
+  presupuesto:{pasos:pasos('presupuesto',[['Cambia de mes con las flechas',['.gm-mes']],['Toca una categoría para abrirla',['.gm-cat .gm-row']],['Escribe aquí cuánto pagaste',['.gm-items input.cell'],{cat:true}],['Aquí marcas ✓ lo pagado',['.gm-items .gm-pg','.gm-items td.pg'],{cat:true}],['Aquí anotas el detalle: monto y nota',['.gm-items .gm-nota'],{cat:true}],['Envía el detalle por WhatsApp',['[data-act="gmCompartirCat"]'],{cat:true}]])},
+  plan:{pasos:pasos('plan',[['Escribe tu renta del mes',['form[data-form="renta"]']],['Anota un gasto que viene',['form[data-form="plan"]']],['Aquí ves si va a alcanzar',['#planChart']]])},
+  compras:{pasos:pasos('compras',[['Toca + Compra para anotar',['#fab']],['Elige: sin cuotas, en cuotas o suscripciones',['.chips']],['Para encontrar algo, toca Buscar',['[data-act="compTab"][data-t="buscar"]']],['Elige mes y tarjeta: abajo sale el total',['.bq-f','#bqRes'],{tab:'buscar'}]])},
+  abonos:{pasos:pasos('abonos',[['Para apartar plata: marca las compras y abona',['details.ab-reg']],['Cuando llegue la cuenta, retira aquí',['.retres']]])},
+  vacaciones:{pasos:pasos('vacaciones',[['Familiar (grupo) o Personal (tus metas)',['[data-act="vacTab"]']],['Anota cuánto puso cada persona',['#main form']]])},
+  consorcio:{pasos:pasos('consorcio',[['Lo que tienes apartado en la cuenta',['#main .big']],['Escribe el saldo de tu banco para comparar',['[data-ch="saldoReal"]']],['Agrega dinero que dejaste guardado',['[data-act="addFondo"]']]])},
+  emergencia:{pasos:pasos('emergencia',[['Aquí creas tu fondo y agregas plata',['#main form','#main .card']]])},
+  inversiones:{pasos:pasos('inversiones',[['Agrega dónde inviertes',['[data-act="invAddPlat"]']]])},
+  ajustes:{pasos:pasos('ajustes',[['Descarga un respaldo para no perder nada',['#main [data-act="exportar"]']],['Aquí buscas actualizaciones',['[data-act="buscarVersion"]']]])},
+  config:{pasos:pasos('config',[['Cambia colores y activa letra grande',['[data-ch="letra"]']]])}
 };
-const guiaNombre=k=>GUIA[k].t||vt(k);
-const guiaClaves=()=>Object.keys(GUIA).filter(k=>!VIEWS[k]||visible(k));
-function guiaPantalla(lineas){
-  let marcado=false;
-  return lineas.map((l,i)=>{
-    let tocar='';if(l[0]==='*'){l=l.slice(1);tocar=marcado?'':' tocar';marcado=true}
-    let cls='g-l',h;
-    if(l[0]==='#')h=`<b>${esc(l.slice(1))}</b>`;
-    else if(l[0]==='['){cls+=' g-c';h=`<span class="g-b">${esc(l.slice(1,-1))}</span>`}
-    else if(l[0]==='>'){const x=l.slice(1);h=`<span class="g-in"><span style="--n:${x.length}">${esc(x)}</span></span>`}
-    else if(l[0]==='%'){h=`<span class="g-bar"><i style="width:${+l.slice(1)}%"></i></span>`}
-    else if(l[0]==='+'){const[a,b]=l.slice(1).split('|');cls+=' g-ok';h=b!=null?`<span>${esc(a)}</span><span>${esc(b)}</span>`:`<span>${esc(a)}</span>`}
-    else{const[a,b]=l.split('|');h=`<span>${esc(a)}</span><span class="g-v">${esc(b||'')}</span>`}
-    return `<div class="${cls}${tocar}" style="--i:${i}"${tocar?' data-act="guiaTocar" role="button" tabindex="0"':''}>${h}</div>`}).join('');
-}
-// de dónde se entra a cada sección
-const DONDE={inicio:'En cualquier pantalla',resumen:'Barra de abajo → Resumen',presupuesto:'Barra de abajo → Gasto',plan:'Botón Más → Presupuesto',compras:'Barra de abajo → Compras',abonos:'Barra de abajo → Abonos',vacaciones:'Botón Más → Vacaciones',consorcio:'Botón Más → Cuenta de ahorro',emergencia:'Botón Más → Fondo de emergencia',inversiones:'Botón Más → Inversiones',ajustes:'Botón Más → Respaldo y ajustes',config:'Botón Más → Configuración'};
-// "¿Qué quieres hacer?": [pregunta, guía, paso]
-const TAREAS=[['Anotar algo que compré','inicio',1],['Anotar las cuentas del mes','presupuesto',1],['Marcar una cuenta como pagada','presupuesto',2],['Saber cuánta plata me queda','resumen',0],['Apartar plata para la tarjeta','abonos',0],['Ver qué compré con una tarjeta','compras',2],['Mandar un detalle por WhatsApp','presupuesto',4],['No perder mis datos','ajustes',0]];
-const RECORRIDO=[['Anotas lo que compras','Con el botón + Compra.','compras'],['Se suma solo al gasto del mes','En Gasto aparece en la tarjeta con que pagaste.','presupuesto'],['Apartas la plata','Un abono la deja reservada en tu cuenta de ahorro.','abonos'],['Pagas y marcas ✓','Así sabes qué falta por pagar.','presupuesto'],['Miras cuánto queda','Resumen te muestra lo disponible del mes.','resumen']];
+// lo que la gente quiere hacer, en recorridos cortos
+const TAREAS={
+  compra:{t:'Anotar algo que compré',v:'compras',pasos:[['Toca + Compra y escribe qué fue y cuánto',['#fab'],{v:'resumen'}],['La compra queda aquí, en Compras',enMenu('compras'),{v:'resumen'}]]},
+  cuenta:{t:'Anotar una cuenta que pagué',v:'presupuesto',pasos:[['Toca Gasto',enMenu('presupuesto'),{v:'resumen'}],['Abre la categoría',['.gm-cat .gm-row'],{v:'presupuesto'}],['Escribe el monto',['.gm-items input.cell'],{v:'presupuesto',cat:true}],['Marca ✓ si ya la pagaste',['.gm-items .gm-pg','.gm-items td.pg'],{v:'presupuesto',cat:true}]]},
+  queda:{t:'Saber cuánta plata me queda',v:'resumen',pasos:[['Toca Resumen',enMenu('resumen'),{v:'presupuesto'}],['Este es tu disponible del mes',['.dp'],{v:'resumen'}]]},
+  detalle:{t:'Mandar un detalle por WhatsApp',v:'presupuesto',pasos:[['Toca Gasto',enMenu('presupuesto'),{v:'resumen'}],['Abre la categoría',['.gm-cat .gm-row'],{v:'presupuesto'}],['Anota el detalle aquí',['.gm-items .gm-nota'],{v:'presupuesto',cat:true}],['Toca Compartir',['[data-act="gmCompartirCat"]'],{v:'presupuesto',cat:true}]]},
+  tarjeta:{t:'Ver qué compré con una tarjeta',v:'compras',pasos:[['Toca Compras',enMenu('compras'),{v:'resumen'}],['Toca Buscar',['[data-act="compTab"][data-t="buscar"]'],{v:'compras'}],['Elige mes y tarjeta: abajo sale el total',['.bq-f','#bqRes'],{v:'compras',tab:'buscar'}]]},
+  respaldo:{t:'No perder mis datos',v:'ajustes',pasos:llegar('ajustes').concat([['Descarga un respaldo',['#main [data-act="exportar"]'],{v:'ajustes'}]])}
+};
 const PALABRAS=[['Categoría','Un grupo de gastos, como Servicios o una tarjeta.'],['Ítem','Cada gasto dentro de una categoría, como Luz.'],['Abono','Plata que apartas antes para pagar algo.'],['A favor','Tu renta más lo que ya tenías apartado para ese mes.'],['Disponible','Lo que queda al restar los gastos a lo que tienes a favor. Es aproximado.']];
-// mini teléfono con los menús de verdad: en el primer paso de cada sección, una mano muestra cómo llegar
-const G_BARRA=['resumen','presupuesto',null,'compras','abonos'];
-const gIcono=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${MAS_IC[k]||''}</svg>`;
-function guiaTelefono(k,paso,lineas){
-  const enBarra=G_BARRA.includes(k),mas=Object.keys(VIEWS).filter(x=>VIEWS[x]&&visible(x)&&!G_BARRA.includes(x)),i=mas.indexOf(k);
-  const demo=paso?'':enBarra?'barra':i>=0?'mas':'';
-  // posición final de la mano (el teléfono mide 390 px de alto y cada fila del menú 28 px)
-  const mano=demo==='barra'?`<span class="g-mano" style="--x:${G_BARRA.indexOf(k)*20+10}%;--y:362px"></span>`
-    :demo==='mas'?`<span class="g-mano" style="--y:${390-(mas.length-i)*28+8}px"></span>`:'';
-  return `<div class="g-tel${demo?' demo-'+demo:''}" aria-label="Demostración">
-    <div class="g-top"><b>NIDO</b><span class="g-mas${demo==='mas'?' ilum':''}">☰ Más</span></div>
-    <div class="g-cuerpo">${demo?`<div class="g-aviso">${enBarra?'Toca':'Toca Más y luego'} <b>${esc(k==='presupuesto'?'Gasto':guiaNombre(k))}</b></div>`:''}${guiaPantalla(lineas)}</div>
-    ${demo==='mas'?`<div class="g-hoja" aria-hidden="true">${mas.map(x=>`<div class="${x===k?'ilum':''}">${gIcono(x)}<span>${esc(vt(x))}</span></div>`).join('')}</div>`:''}
-    <div class="g-barra" aria-hidden="true">${G_BARRA.map(x=>x?`<span class="${x===k?'ilum':''}">${gIcono(x)}<small>${x==='presupuesto'?'Gasto':esc(vt(x))}</small></span>`:'<span class="g-fab">+</span>').join('')}</div>
-    ${mano}</div>`;
-}
-function guiaInicio(){
-  const hay=guiaClaves();
-  return `<div class="card"><div class="card-h"><h2>¿Qué quieres hacer?</h2></div><div class="g-tareas">${TAREAS.filter(t=>hay.includes(t[1])).map(([q,g,p])=>`<button type="button" data-act="guiaVer" data-g="${g}" data-n="${p}"><span><em>${gIcono(g==='inicio'?'compras':g)}</em>${esc(q)}</span><i aria-hidden="true">›</i></button>`).join('')}</div></div>
-  <div class="card"><div class="card-h"><h2>Así funciona la app</h2></div><ol class="g-ruta">${RECORRIDO.filter(r=>hay.includes(r[2])).map(([t,d,g])=>`<li><button type="button" data-act="guiaVer" data-g="${g}"><b>${esc(t)}</b><small>${esc(d)}</small></button></li>`).join('')}</ol></div>
-  <h2 class="g-sub">Cada sección, paso a paso</h2>
-  <div class="g-lista">${hay.map(c=>`<button type="button" data-act="guiaVer" data-g="${c}"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24">${MAS_IC[c]||MAS_IC.ayuda}</svg></span><span><b>${esc(guiaNombre(c))}</b><small>${esc(GUIA[c].d)}</small></span></button>`).join('')}</div>
-  <details class="card g-pal" data-dk="g-pal" ${isOpen('g-pal',false)?'open':''}><summary><span class="t">¿Qué significa cada palabra?</span></summary><dl>${PALABRAS.map(([p,d])=>`<dt>${esc(p)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details>`;
-}
+const nombreRec=k=>RECORRIDOS[k].t||vt(k);
+const recorridosVisibles=()=>Object.keys(RECORRIDOS).filter(k=>!VIEWS[k]||visible(k));
 function vAyuda(){
-  const k=U.guia&&GUIA[U.guia]&&guiaClaves().includes(U.guia)?U.guia:null;
-  if(!k)return guiaInicio();
-  const P=GUIA[k].pasos,n=Math.min(Math.max(U.guiaPaso||0,0),P.length-1),[titulo,texto,lineas]=P[n],ult=n===P.length-1,probar=lineas.some(l=>l[0]==='*');
-  return `<button type="button" class="btn sm" data-act="guiaVer" data-g="">‹ Volver</button>
-  <div class="card g-guia" style="margin-top:12px"><div class="g-donde">${esc(DONDE[k]||'')}</div><div class="small muted">${esc(guiaNombre(k))} · paso ${n+1} de ${P.length}</div><h2 style="margin:4px 0 6px">${esc(titulo)}</h2>
-    <p>${esc(texto)}</p>
-    ${probar?'<div class="g-pista" aria-live="polite"><span class="a">👆 Pruébalo: toca donde está la manito</span><span class="d">✓ Esto es lo que pasa</span></div>':''}
-    ${guiaTelefono(k,n,lineas)}
-    <button type="button" class="lnk g-ver" data-act="guiaPaso" data-n="${n}">↻ Ver la demostración de nuevo</button>
-    <div class="g-puntos">${P.map((_,i)=>`<button type="button" class="${i===n?'on':''}" data-act="guiaPaso" data-n="${i}" aria-label="Paso ${i+1}"></button>`).join('')}</div>
-    <div class="rowgap g-nav"><button type="button" class="btn" data-act="guiaPaso" data-n="${n-1}" ${n?'':'disabled'}>Anterior</button><button type="button" class="btn primary" data-act="guiaSig">${ult?'Terminar':'Siguiente'}</button></div>
-    ${VIEWS[k]?`<button type="button" class="lnk g-ir" data-act="go" data-v="${k}">Abrir ${esc(guiaNombre(k))} de verdad →</button>`:''}</div>`;
+  const color=i=>'f'+i%4,icono=k=>`<em aria-hidden="true"><svg viewBox="0 0 24 24">${MAS_IC[k]||MAS_IC.inicio}</svg></em>`;
+  const boton=(tipo,k,t,v,i)=>`<button type="button" class="${color(i)}" data-act="recorrer" data-tipo="${tipo}" data-k="${k}">${icono(v)}<span>${esc(t)}</span></button>`;
+  return `<p class="f-intro">Toca una opción y te muestro <b>en tu propia app</b> dónde apretar.</p>
+  <h2 class="f-sub">Quiero…</h2><div class="f-lista">${Object.entries(TAREAS).filter(([,r])=>visible(r.v)).map(([k,r],i)=>boton('tarea',k,r.t,r.v,i)).join('')}</div>
+  <h2 class="f-sub">Conocer una sección</h2><div class="f-lista chica">${recorridosVisibles().map((k,i)=>boton('sec',k,nombreRec(k),k,i)).join('')}</div>
+  <details class="card f-pal" data-dk="f-pal" ${isOpen('f-pal',false)?'open':''}><summary><span class="t">¿Qué significa cada palabra?</span></summary><dl>${PALABRAS.map(([p,d])=>`<dt>${esc(p)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details>`;
 }
-Object.assign(ACT,{
-  guiaVer:d=>{U.guia=d.g||null;U.guiaPaso=+d.n||0;render();window.scrollTo(0,0)},
-  guiaPaso:d=>{U.guiaPaso=+d.n;render()},
-  // tocar la manito muestra el resultado (sin redibujar, para no repetir las animaciones)
-  guiaTocar:()=>{const g=document.querySelector('.g-guia');if(g)g.classList.add('hecho')},
-  guiaSig:()=>{const g=GUIA[U.guia];if(!g)return;const n=(U.guiaPaso||0)+1;if(n>=g.pasos.length){ACT.guiaVer({g:''});return}U.guiaPaso=n;render()},
-});
+let REC=null;
+function recorrer(r,titulo){
+  recFin(true);
+  const capa=document.createElement('div');capa.className='foco';capa.setAttribute('role','dialog');capa.setAttribute('aria-label','Guía: '+titulo);
+  capa.innerHTML=`<div class="f-luz" data-f="sig" role="button" tabindex="0" aria-label="Siguiente paso"><i aria-hidden="true">👆</i></div>
+    <div class="f-globo"><div class="f-txt" aria-live="polite"><b></b><span></span></div><div class="f-bot"><button type="button" data-f="salir">Salir</button><small></small><button type="button" data-f="ant">Atrás</button><button type="button" class="pri" data-f="sig"></button></div></div>`;
+  capa.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const a=b.dataset.f;
+    if(a==='salir')recFin();else if(a==='ant')recPaso(REC.i-1);else recPaso(REC.i+1)});
+  capa.addEventListener('keydown',e=>{if(e.key==='Escape')recFin();else if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('f-luz')){e.preventDefault();recPaso(REC.i+1)}});
+  capa.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  capa.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
+  document.body.appendChild(capa);
+  REC={r,capa,i:0,antes:{view:U.view,cat:U.cat,compTab:U.compTab}};recPaso(0);
+}
+const aLaVista=sels=>{for(const s of sels)for(const el of document.querySelectorAll(s)){const c=el.getBoundingClientRect();if(c.width&&c.height)return el}return null};
+// deja la app en la pantalla del paso y devuelve el botón a iluminar
+function prepararPaso([,sels,o]){
+  masCerrar();
+  U.view=o.v;if(o.v==='compras')U.compTab=o.tab||'uno';
+  if(o.v==='presupuesto'){const c=yearCats(U.anio).find(x=>x.items.some(i=>!i.auto))||yearCats(U.anio)[0];U.cat=o.cat&&c?c.id:null;U.gmTodo=false}
+  render();
+  if(o.mas)masAbrir();
+  if(sels[0]==='details.ab-reg'){const d=document.querySelector(sels[0]);if(d)d.open=true}
+  return aLaVista(sels);
+}
+function recPaso(i){
+  if(!REC)return;
+  const P=REC.r.pasos;if(i>=P.length){recFin();return}
+  REC.i=Math.max(0,i);const paso=P[REC.i],capa=REC.capa,turno=REC.turno=(REC.turno||0)+1;
+  prepararPaso(paso);
+  const txt=typeof paso[0]==='function'?paso[0]():paso[0];
+  capa.querySelector('.f-txt b').textContent=REC.i+1;capa.querySelector('.f-txt span').textContent=txt;
+  capa.querySelector('.f-bot small').textContent=`${REC.i+1} de ${P.length}`;
+  capa.querySelector('[data-f="ant"]').hidden=!REC.i;
+  capa.querySelector('.f-bot .pri').textContent=REC.i===P.length-1?'Terminar':'Siguiente';
+  capa.classList.add('moviendo');
+  setTimeout(()=>{if(!REC||REC.turno!==turno)return;ubicarFoco(aLaVista(paso[1]));capa.classList.remove('moviendo')},paso[2].mas?380:80);
+}
+// pone la luz sobre el botón y el globo donde no lo tape
+function ubicarFoco(el){
+  const capa=REC.capa,luz=capa.querySelector('.f-luz'),globo=capa.querySelector('.f-globo'),H=innerHeight,W=innerWidth;
+  if(!el){luz.classList.add('sin');Object.assign(luz.style,{left:W/2+'px',top:H/2+'px',width:'0px',height:'0px'});globo.style.top=Math.max(12,H/2-globo.offsetHeight/2)+'px';return}
+  let c=el.getBoundingClientRect();
+  if(!el.closest('#tabbar,#mas,#fab,#nav')&&el.id!=='fab'&&el.id!=='masBtn'){window.scrollBy(0,c.height>H*.4?c.top-90:c.top+c.height/2-H*.42);c=el.getBoundingClientRect()}
+  const x=Math.max(4,c.left-5),y=Math.max(4,c.top-5),w=Math.min(W-x-4,c.width+10),h=Math.min(c.height+10,H*.48,H-y-4);
+  luz.classList.remove('sin');Object.assign(luz.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+  luz.classList.toggle('bajo',y+h+38>H); // si el botón está al borde de abajo, el dedo va arriba
+  const gh=globo.offsetHeight,abajo=y+h+44,arriba=y-gh-44;
+  globo.style.top=Math.max(12,Math.min(H-gh-12,abajo+gh<H-12?abajo:arriba))+'px';
+}
+function recFin(silencio){
+  if(!REC)return;
+  const{capa,antes}=REC;REC=null;capa.remove();masCerrar();
+  Object.assign(U,antes);if(!silencio){render();window.scrollTo(0,0)}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')recFin()});
+Object.assign(ACT,{recorrer:d=>{const r=(d.tipo==='tarea'?TAREAS:RECORRIDOS)[d.k];if(r)recorrer(r,d.tipo==='tarea'?r.t:nombreRec(d.k))}});
 
 {const s=SEC.rec&&sesValida();if(s)abrirConRaw(unb64(s.k)).catch(()=>{sesBorrar();render()});else render()}
 if(obNecesario())obIniciar(); // primer uso en este dispositivo: bienvenida sobre la app
