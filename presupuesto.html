@@ -675,6 +675,21 @@ html.grande #main,html.grande .qa-hoja,html.grande .dlg{zoom:1.14}
 @keyframes gEscribe{from{width:0}}
 @keyframes gBarra{from{width:0}}
 @media (prefers-reduced-motion:reduce){.g-l,.g-l.tocar,.g-l.tocar::after,.g-in>span,.g-bar i{animation:none}}
+.g-tareas button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;padding:13px 2px;border-bottom:1px solid var(--border);font-size:15px}
+.g-tareas button:last-child{border-bottom:0}.g-tareas i{font-style:normal;color:var(--accent);font-size:22px;line-height:1}
+.g-tareas button:focus-visible,.g-ruta button:focus-visible{outline:2px solid var(--accent)}
+.g-ruta{list-style:none;counter-reset:r;margin:0;padding:0}
+.g-ruta li{counter-increment:r;display:flex;gap:12px;position:relative;padding-bottom:14px}
+.g-ruta li::before{content:counter(r);flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:700;font-size:13px;z-index:1}
+.g-ruta li:not(:last-child)::after{content:'';position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--accent-soft)}
+.g-ruta button{all:unset;cursor:pointer}.g-ruta b,.g-ruta small{display:block}.g-ruta small{color:var(--muted);font-size:13px}
+.g-sub{margin:18px 0 10px}
+.g-pal{margin-top:12px}.g-pal dt{font-weight:700;margin-top:10px}.g-pal dd{margin:2px 0 0;color:var(--text-2);font-size:13px}
+.g-donde{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:4px 10px;font-size:12px;font-weight:600;margin-bottom:8px}
+.g-pista{margin:0 0 8px;font-size:13px;font-weight:600;text-align:center;color:var(--accent)}
+.g-pista .d,.g-guia.hecho .g-pista .a{display:none}.g-guia.hecho .g-pista .d{display:inline}
+.g-guia:not(.hecho) .g-l.tocar~.g-l{display:none}
+.g-guia.hecho .g-l.tocar{animation:none;outline-color:transparent}.g-guia.hecho .g-l.tocar::after{display:none}
 </style>
 </head>
 <body>
@@ -3351,9 +3366,9 @@ Object.assign(ACT,{
 });
 
 /* ---- aviso de versión nueva (la app abierta no se entera sola), con el detalle de los cambios ---- */
-const VERSION='20261230225029';
+const VERSION='20261230230048';
 // ⚠ Actualizar esta lista antes de cada subida (una sola línea, JSON): la app abierta la lee de la versión nueva.
-const NOVEDADES=["Nueva guía «Cómo usar» en el menú Más, con animaciones por sección","El total de una nota se pone solo como monto del ítem"];
+const NOVEDADES=["«Cómo usar» más fácil: elige qué quieres hacer y pruébalo paso a paso"];
 const listaNovedades=l=>`<ul class="nov">${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
 let versionVista=0;
 function avisoVersion(cambios){
@@ -3421,7 +3436,7 @@ const GUIA={
     ['Abre una categoría','Elige el mes con las flechas y toca una categoría para ver sus ítems.',['#‹ Diciembre ›','*Servicios|$120.000','+Luz|$45.000','+Agua|$20.000']],
     ['Escribe el monto','Puedes escribir una suma como en Excel. Copiar del mes anterior te ahorra digitar.',['#Luz','*>=30000+15000','+45.000']],
     ['Marca lo pagado','El ✓ de la izquierda marca el ítem como pagado.',['*✓ Luz|$45.000','+Pagado ✓']],
-    ['Notas con detalle','El ícono junto al nombre abre líneas numeradas con monto y detalle. El total queda como monto del ítem.',['*📝 Almuerzos|','>15.000 sábado','>15.000 domingo','+Monto del ítem: $30.000']],
+    ['Notas con detalle','El ícono junto al nombre abre líneas numeradas con monto y detalle. El total queda como monto del ítem.',['*📝 Almuerzos|','+1. $15.000 · sábado','+2. $15.000 · domingo','+Monto del ítem: $30.000']],
     ['Compartir','Envía una categoría o el mes completo como imagen, con sus notas.',['*[Compartir]','+Imagen lista para WhatsApp']]]},
   plan:{d:'Saber si va a alcanzar',pasos:[
     ['Tu renta','Anota tu renta mensual y desde qué mes. Los bonos van en ingresos extra.',['#Ingresos','Renta mensual|','>2.000.000','*[Guardar]','+A favor actualizado']],
@@ -3472,24 +3487,40 @@ function guiaPantalla(lineas){
     else if(l[0]==='%'){h=`<span class="g-bar"><i style="width:${+l.slice(1)}%"></i></span>`}
     else if(l[0]==='+'){const[a,b]=l.slice(1).split('|');cls+=' g-ok';h=b!=null?`<span>${esc(a)}</span><span>${esc(b)}</span>`:`<span>${esc(a)}</span>`}
     else{const[a,b]=l.split('|');h=`<span>${esc(a)}</span><span class="g-v">${esc(b||'')}</span>`}
-    return `<div class="${cls}${tocar}" style="--i:${i}"${tocar?' data-act="guiaSig" role="button" tabindex="0"':''}>${h}</div>`}).join('');
+    return `<div class="${cls}${tocar}" style="--i:${i}"${tocar?' data-act="guiaTocar" role="button" tabindex="0"':''}>${h}</div>`}).join('');
+}
+// de dónde se entra a cada sección
+const DONDE={inicio:'En cualquier pantalla',resumen:'Barra de abajo → Resumen',presupuesto:'Barra de abajo → Gasto',plan:'Botón Más → Presupuesto',compras:'Barra de abajo → Compras',abonos:'Barra de abajo → Abonos',vacaciones:'Botón Más → Vacaciones',consorcio:'Botón Más → Cuenta de ahorro',emergencia:'Botón Más → Fondo de emergencia',inversiones:'Botón Más → Inversiones',ajustes:'Botón Más → Respaldo y ajustes',config:'Botón Más → Configuración'};
+// "¿Qué quieres hacer?": [pregunta, guía, paso]
+const TAREAS=[['Anotar algo que compré','inicio',1],['Anotar las cuentas del mes','presupuesto',1],['Marcar una cuenta como pagada','presupuesto',2],['Saber cuánta plata me queda','resumen',0],['Apartar plata para la tarjeta','abonos',0],['Ver qué compré con una tarjeta','compras',2],['Mandar un detalle por WhatsApp','presupuesto',4],['No perder mis datos','ajustes',0]];
+const RECORRIDO=[['Anotas lo que compras','Con el botón + Compra.','compras'],['Se suma solo al gasto del mes','En Gasto aparece en la tarjeta con que pagaste.','presupuesto'],['Apartas la plata','Un abono la deja reservada en tu cuenta de ahorro.','abonos'],['Pagas y marcas ✓','Así sabes qué falta por pagar.','presupuesto'],['Miras cuánto queda','Resumen te muestra lo disponible del mes.','resumen']];
+const PALABRAS=[['Categoría','Un grupo de gastos, como Servicios o una tarjeta.'],['Ítem','Cada gasto dentro de una categoría, como Luz.'],['Abono','Plata que apartas antes para pagar algo.'],['A favor','Tu renta más lo que ya tenías apartado para ese mes.'],['Disponible','Lo que queda al restar los gastos a lo que tienes a favor. Es aproximado.']];
+function guiaInicio(){
+  const hay=guiaClaves();
+  return `<div class="card"><div class="card-h"><h2>¿Qué quieres hacer?</h2></div><div class="g-tareas">${TAREAS.filter(t=>hay.includes(t[1])).map(([q,g,p])=>`<button type="button" data-act="guiaVer" data-g="${g}" data-n="${p}"><span>${esc(q)}</span><i aria-hidden="true">›</i></button>`).join('')}</div></div>
+  <div class="card"><div class="card-h"><h2>Así funciona la app</h2></div><ol class="g-ruta">${RECORRIDO.filter(r=>hay.includes(r[2])).map(([t,d,g])=>`<li><button type="button" data-act="guiaVer" data-g="${g}"><b>${esc(t)}</b><small>${esc(d)}</small></button></li>`).join('')}</ol></div>
+  <h2 class="g-sub">Cada sección, paso a paso</h2>
+  <div class="g-lista">${hay.map(c=>`<button type="button" data-act="guiaVer" data-g="${c}"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24">${MAS_IC[c]||MAS_IC.ayuda}</svg></span><span><b>${esc(guiaNombre(c))}</b><small>${esc(GUIA[c].d)}</small></span></button>`).join('')}</div>
+  <details class="card g-pal" data-dk="g-pal" ${isOpen('g-pal',false)?'open':''}><summary><span class="t">¿Qué significa cada palabra?</span></summary><dl>${PALABRAS.map(([p,d])=>`<dt>${esc(p)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details>`;
 }
 function vAyuda(){
   const k=U.guia&&GUIA[U.guia]&&guiaClaves().includes(U.guia)?U.guia:null;
-  if(!k)return `<p class="small muted" style="margin-top:0">Elige una sección y mira cómo funciona, paso a paso.</p><div class="g-lista">${guiaClaves().map(c=>
-    `<button type="button" class="card" data-act="guiaVer" data-g="${c}"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24">${MAS_IC[c]||MAS_IC.ayuda}</svg></span><span><b>${esc(guiaNombre(c))}</b><small>${esc(GUIA[c].d)}</small></span></button>`).join('')}</div>`;
-  const P=GUIA[k].pasos,n=Math.min(Math.max(U.guiaPaso||0,0),P.length-1),[titulo,texto,lineas]=P[n],ult=n===P.length-1;
-  return `<button type="button" class="btn sm" data-act="guiaVer" data-g="">‹ Todas las guías</button>
-  <div class="card g-guia" style="margin-top:12px"><div class="small muted">${esc(guiaNombre(k))} · paso ${n+1} de ${P.length}</div><h2 style="margin:4px 0 10px">${esc(titulo)}</h2>
-    <div class="g-tel">${guiaPantalla(lineas)}</div>
+  if(!k)return guiaInicio();
+  const P=GUIA[k].pasos,n=Math.min(Math.max(U.guiaPaso||0,0),P.length-1),[titulo,texto,lineas]=P[n],ult=n===P.length-1,probar=lineas.some(l=>l[0]==='*');
+  return `<button type="button" class="btn sm" data-act="guiaVer" data-g="">‹ Volver</button>
+  <div class="card g-guia" style="margin-top:12px"><div class="g-donde">${esc(DONDE[k]||'')}</div><div class="small muted">${esc(guiaNombre(k))} · paso ${n+1} de ${P.length}</div><h2 style="margin:4px 0 6px">${esc(titulo)}</h2>
     <p>${esc(texto)}</p>
+    ${probar?'<div class="g-pista" aria-live="polite"><span class="a">👆 Pruébalo: toca donde está la manito</span><span class="d">✓ Esto es lo que pasa</span></div>':''}
+    <div class="g-tel">${guiaPantalla(lineas)}</div>
     <div class="g-puntos">${P.map((_,i)=>`<button type="button" class="${i===n?'on':''}" data-act="guiaPaso" data-n="${i}" aria-label="Paso ${i+1}"></button>`).join('')}</div>
     <div class="rowgap g-nav"><button type="button" class="btn" data-act="guiaPaso" data-n="${n-1}" ${n?'':'disabled'}>Anterior</button><button type="button" class="btn primary" data-act="guiaSig">${ult?'Terminar':'Siguiente'}</button></div>
-    ${VIEWS[k]?`<button type="button" class="lnk g-ir" data-act="go" data-v="${k}">Ir a ${esc(guiaNombre(k))} →</button>`:''}</div>`;
+    ${VIEWS[k]?`<button type="button" class="lnk g-ir" data-act="go" data-v="${k}">Abrir ${esc(guiaNombre(k))} de verdad →</button>`:''}</div>`;
 }
 Object.assign(ACT,{
-  guiaVer:d=>{U.guia=d.g||null;U.guiaPaso=0;render();window.scrollTo(0,0)},
+  guiaVer:d=>{U.guia=d.g||null;U.guiaPaso=+d.n||0;render();window.scrollTo(0,0)},
   guiaPaso:d=>{U.guiaPaso=+d.n;render()},
+  // tocar la manito muestra el resultado (sin redibujar, para no repetir las animaciones)
+  guiaTocar:()=>{const g=document.querySelector('.g-guia');if(g)g.classList.add('hecho')},
   guiaSig:()=>{const g=GUIA[U.guia];if(!g)return;const n=(U.guiaPaso||0)+1;if(n>=g.pasos.length){ACT.guiaVer({g:''});return}U.guiaPaso=n;render()},
 });
 
