@@ -683,6 +683,13 @@ html.grande #main,html.grande .qa-hoja,html.grande .dlg{zoom:1.14}
 .memo-tot{display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:10px}
 textarea[name="texto"]{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-2);background:var(--surface-2);color:var(--text);resize:vertical}
 body.oculto .memo-m{filter:blur(7px)}
+.fx-alc .mon{opacity:0;animation:alcCae .55s cubic-bezier(.45,0,.9,.6) var(--w) both}
+.fx-alc .chancho{transform-origin:66px 109px;animation:alcSalta .22s ease-in-out .5s 4}
+.fx-alc .ok{opacity:0;transform-origin:30px 34px;animation:alcOk .4s cubic-bezier(.3,1.6,.6,1) 1.35s both}
+@keyframes alcCae{0%{transform:translateY(-34px);opacity:0}20%{opacity:1}85%{opacity:1}100%{transform:translateY(30px) scale(.5);opacity:0}}
+@keyframes alcSalta{50%{transform:scale(1.05,.95)}}
+@keyframes alcOk{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.fx-alc .mon{display:none}.fx-alc .chancho{animation:none}.fx-alc .ok{animation:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -2620,14 +2627,14 @@ Object.assign(FORM,{
     const sel=[...f.querySelectorAll('input[name="compraId"]:checked')];
     if(!sel.length){alert('Elige la compra (o las compras) a la que corresponde el abono.');return}
     const nota=(d.nota||'').trim(),mov=(id,m)=>D.cuotas.movs.push(Object.assign({id:nid('b'),periodo:d.periodo,compraId:id,tipo:'abono',monto:m,nota},id&&compra1(id)?{uno:true}:{}));
-    if(sel.length===1){mov(sel[0].value==='_ninguna'?null:sel[0].value,v);commit();return}
+    if(sel.length===1){const id=sel[0].value==='_ninguna'?null:sel[0].value;mov(id,v);commit();if(v>0)animAbono(v,id?nombreCompra(id):'');return}
     const items=sel.filter(c=>c.value!=='_ninguna').map(c=>({id:c.value,f:+c.dataset.falta||0})),tot=sum(items,x=>x.f);
     if(v>tot){alert(`El monto (${money(v)}) es mayor que lo que falta en las ${items.length} compras marcadas (${money(tot)}). Ajusta el monto o abona por separado.`);return}
     let r=v,n=0,parcial=null;
     items.forEach(x=>{const m=Math.min(x.f,r);if(m>0){mov(x.id,m);n++;r-=m;if(m<x.f)parcial=x.id}});
     const sin=items.length-n;
     toast(`Abono de ${money(v)} repartido en ${n} compra${n===1?'':'s'}${parcial?` · "${nombreCompra(parcial)}" queda con abono parcial`:''}${sin?` · no alcanzó para ${sin}`:''}.`);
-    commit()},
+    commit();if(v>0)animAbono(v,n===1?'1 compra':n+' compras')},
 });
 Object.assign(ACT,{
   compTab:d=>{U.compTab=d.t;U.compEdit=null;U.subEdit=null;render()},
@@ -2921,6 +2928,21 @@ function animFondo(monto,total,meta){
     <path d="M48 4l40 14v30c0 28-17 50-40 60C25 98 8 76 8 48V18z" fill="none" stroke="var(--pos)" stroke-width="4"/>
     <path class="chk" d="M31 56l12 12 22-24" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div class="mas">+${money(monto)}</div><div class="tot">${esc(vt('emergencia'))}: <b>${money(total)}</b>${meta?`<br>${Math.min(100,Math.round(total/meta*100))}% de la meta`:''}</div></div>`;
+  document.body.appendChild(fx);vibrar(15);setTimeout(()=>fx.remove(),2700);
+}
+
+// Abonos (31-12-2026): monedas que entran en una alcancía y un ✓ (la plata queda reservada)
+function animAbono(monto,para){
+  const fx=document.createElement('div');fx.className='fx fx-fe fx-alc';fx.setAttribute('aria-hidden','true');
+  const monedas=[0,1,2,3].map(i=>`<g class="mon" style="--w:${(i*.22).toFixed(2)}s"><circle cx="66" cy="16" r="11" fill="#ffc93c" stroke="#b98200" stroke-width="2.5"/><text x="66" y="20.5" text-anchor="middle" font-size="13" font-weight="700" fill="#7a5600">$</text></g>`).join('');
+  fx.innerHTML=`<div class="fe-anim"><svg viewBox="0 0 140 124">${monedas}
+    <g class="chancho"><path d="M30 92v17h15v-11M88 98v11h15V92" fill="#e06a93"/>
+      <path d="M22 66c-9 0-14-5-12-13" fill="none" stroke="#e06a93" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="66" cy="72" rx="46" ry="34" fill="#f48fb1"/><path d="M88 46l18-13 3 24z" fill="#e06a93"/>
+      <ellipse cx="112" cy="74" rx="13" ry="15" fill="#e06a93"/><circle cx="109" cy="71" r="2.6" fill="#7d2745"/><circle cx="116" cy="71" r="2.6" fill="#7d2745"/>
+      <circle cx="94" cy="62" r="3.5" fill="#4a1b2e"/><rect x="52" y="40" width="28" height="6" rx="3" fill="#7d2745"/></g>
+    <g class="ok"><circle cx="30" cy="34" r="17" fill="var(--pos)"/><path d="M22 34l6 6 11-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+    <div class="mas">+${money(monto)}</div><div class="tot">Reservado${para?' para <b>'+esc(para)+'</b>':''}</div></div>`;
   document.body.appendChild(fx);vibrar(15);setTimeout(()=>fx.remove(),2700);
 }
 
@@ -3361,9 +3383,9 @@ Object.assign(ACT,{
 });
 
 /* ---- aviso de versión nueva (la app abierta no se entera sola), con el detalle de los cambios ---- */
-const VERSION='20261230235400';
+const VERSION='20261231002458';
 // ⚠ Actualizar esta lista antes de cada subida (una sola línea, JSON): la app abierta la lee de la versión nueva.
-const NOVEDADES=["Nueva sección Notas (en Más): recordatorios personales por mes","«Cómo usar» te muestra en tu propia app dónde tocar"];
+const NOVEDADES=["Nueva animación al registrar un abono: las monedas entran a la alcancía"];
 const listaNovedades=l=>`<ul class="nov">${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
 let versionVista=0;
 function avisoVersion(cambios){
