@@ -102,7 +102,7 @@ h2{font-size:15px;margin:0;font-weight:650}
 .kpi.link{cursor:pointer}.kpi.link:hover{border-color:var(--border-2)}
 .kpi .l{font-size:12px;color:var(--text-2)}
 .kpi .v{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:2px;letter-spacing:-.01em}
-.kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+.kpi .s{font-size:13px;color:var(--muted);margin-top:2px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .toolbar label{display:flex;gap:6px;align-items:center;color:var(--text-2);font-size:13px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
@@ -140,7 +140,7 @@ input.num{text-align:right;font-variant-numeric:tabular-nums}
 .chip.add{border-style:dashed}
 .formrow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
 .formrow label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text-2)}
-.pos{color:var(--pos)}.neg{color:var(--neg)}.muted{color:var(--muted)}.small{font-size:12px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.muted{color:var(--muted)}.small{font-size:13px}
 .b{font-weight:650}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:13px}
 .chart{height:240px;position:relative}
@@ -194,7 +194,7 @@ table.retres .btn{margin-top:4px}
   .card>table td.l input.name{width:100%;min-width:70px}
 }
 .big{font-size:34px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.note{font-size:12px;color:var(--muted);margin-top:10px}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
 .empty{color:var(--muted);padding:14px 0}
 .rowgap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .chart .bar.f{fill:var(--pos);opacity:.45}.chart .bar.g{fill:var(--series-1);opacity:.5}.chart .bar.f.sel,.chart .bar.g.sel{opacity:1}
@@ -439,7 +439,7 @@ table.gm input.cell{width:110px}
   .kpis{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
   .kpi{padding:10px 12px;border-radius:10px;min-width:0}
   .kpi .v{font-size:18px;overflow-wrap:anywhere}
-  .kpi .l,.kpi .s{font-size:11px;overflow-wrap:anywhere}
+  .kpi .l,.kpi .s{font-size:12px;overflow-wrap:anywhere}
   .card{padding:14px 12px;border-radius:10px;margin-bottom:12px}
   main{padding:14px 12px 72px}
   h1{font-size:20px}
@@ -552,6 +552,7 @@ html.ob-on,html.ob-on body{overflow:hidden}
 /* ================= navegación del celular (30-12-2026): barra inferior con "+ Compra" al centro y "Más" arriba ================= */
 .tabbar,.mas-btn{display:none}
 @media (max-width:820px){
+  .app{grid-template-rows:auto 1fr} /* con poco contenido la cabecera no se estira */
   aside{display:flex;align-items:center;justify-content:space-between}
   aside .brand{padding:0 4px}
   nav#nav{display:none}
@@ -572,6 +573,10 @@ html.ob-on,html.ob-on body{overflow:hidden}
 .mas-lista{display:grid;gap:4px}
 .mas-lista button{all:unset;box-sizing:border-box;padding:14px 12px;border-radius:10px;cursor:pointer;font-size:15px}
 .mas-lista button.on{background:var(--accent-soft);color:var(--accent);font-weight:650}
+.pick label .q{margin:-5px -10px -5px 8px;min-width:40px;min-height:34px;border-left:1px solid var(--border);border-radius:0;font-size:14px}
+.rc-hero{margin:2px 0 10px}.rc-hero .big{margin:2px 0}
+.gm-sin{border-top:1px solid var(--border)}.gm-sin>summary{padding:13px 0;color:var(--muted)}.gm-sin>div>.gm-cat{border-top:1px solid var(--border)}
+details.ab-reg>.inner{padding-left:0}
 </style>
 </head>
 <body>
@@ -616,7 +621,7 @@ const curPer=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const perAdd=(p,k)=>{let[y,m]=p.split('-').map(Number);m+=k;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return y+'-'+pad(m)};
 const perLabel=p=>{if(!p)return'';const[y,m]=p.split('-');return MESES[+m-1]+' '+y};
-const perShort=p=>{if(!p)return'';const[y,m]=p.split('-');return MC[+m-1]+' '+y.slice(2)};
+const perShort=p=>{if(!p)return'';const[y,m]=p.split('-');return MC[+m-1]+' '+y};
 const dateLabel=d=>{if(!d)return'';const[y,m,dd]=d.split('-');return dd+'-'+m+'-'+y};
 function parseNum(s){
   s=String(s??'').trim(); if(!s) return null;
@@ -978,8 +983,8 @@ function vResumen(){
     <label>Año <select data-ch="anio">${yearOpts()}</select></label>
     <label>Mes <select data-ch="mes">${MESES.map((n,i)=>`<option value="${i}" ${i===m?'selected':''}>${n}</option>`).join('')}</select></label>
   </div>
+  ${cuentasMes(cats,y,m,delta)}
   <div class="kpis">
-    ${kpi('Gasto de '+MESES[m]+' '+y,money(tot[m]),delta==null?'&nbsp;':`${delta>=0?'+':'−'}${money(Math.abs(delta))} vs mes anterior`)}
     ${kpi('Promedio mensual '+y,money(avg),con.length+' meses con datos')}
     ${kpi('Total año '+y,money(sum(tot)),'&nbsp;')}
     ${visible('plan')?(()=>{const r=presMes(curPer());return kpi('Saldo proyectado · '+perLabel(curPer()),saldoHtml(r.saldo),'a favor '+money(r.favor)+' · gastos '+money(r.gastos),'plan')})():''}
@@ -987,18 +992,18 @@ function vResumen(){
     ${visible('emergencia')&&D.emergencia&&D.emergencia.institucion?kpi(esc(vt('emergencia')),money(feSaldo()),esc(D.emergencia.institucion)+(feTasaAnual()?' · con intereses':''),'emergencia'):''}
     ${visible('inversiones')?kpi(esc(vt('inversiones'))+' (aportado)',money(sum(D.inversiones,invAportado)),esc(D.inversiones.map(p=>p.nombre).join(' + ')),'inversiones'):''}
   </div>
-  <div class="card"><div class="card-h"><h2>Gasto mensual ${y}</h2><span class="muted small">Clic en una barra para seleccionar el mes</span></div><div id="chart" class="chart"></div></div>
-  ${cuentasMes(cats,y,m)}`;
+  <div class="card"><div class="card-h"><h2>Gasto mensual ${y}</h2><span class="muted small">Clic en una barra para seleccionar el mes</span></div><div id="chart" class="chart"></div></div>`;
 }
 /* Cuentas del mes elegido (encabezado o gráfico): una fila por categoría con su estado de pago.
    Verde = todos los ítems con monto de ese mes marcados como pagados en Gasto mensual. */
-function cuentasMes(cats,y,m){
+function cuentasMes(cats,y,m,delta){
   const E=cats.map(c=>({c,e:catEstado(c,m)})),con=E.filter(x=>x.e.total),vacias=E.length-con.length;
   const tot=sum(con,x=>x.e.total),pag=sum(con,x=>x.e.pagado),listas=con.filter(x=>x.e.ok).length;
   const fila=({c,e})=>`<button class="rc-row${e.ok?' ok':''}" data-act="goCat" data-c="${c.id}">
       <span class="n">${esc(c.nombre)}<small>${e.ok?'Pagado':e.p?`${e.p} de ${e.n} pagados`:'Por pagar'}</small></span>
       <span class="v">${e.ok?'<span class="rc-chk" aria-hidden="true">✓</span>':''}${money(e.total)}</span></button>`;
   return `<div class="card rc"><div class="card-h"><h2>Cuentas de ${MESES[m]} ${y}</h2>${con.length?`<span class="small muted">${listas} de ${con.length} pagadas</span>`:''}</div>
+    ${con.length?`<div class="rc-hero"><span class="small muted">Por pagar</span><div class="big">${money(tot-pag)}</div>${delta==null?'':`<div class="small muted">Gasto del mes ${money(tot)} · ${delta>=0?'+':'−'}${money(Math.abs(delta))} vs mes anterior</div>`}</div>`:''}
     ${con.length?`<div class="rc-list">${con.map(fila).join('')}</div>
     <div class="rc-tot"><div class="row"><span>Total</span><b>${money(tot)}</b></div>
       <div class="rc-barra" aria-hidden="true"><i style="width:${tot?Math.round(Math.min(1,Math.max(0,pag/tot))*100):0}%"></i></div>
@@ -1067,13 +1072,17 @@ function vPresupuesto(){
   const resumen=`<div class="card gm-res"><div class="gm-top">${nav}${menu}</div>
     <div class="big">${money(tot)}</div>
     <div class="gm-s">${cats.length?`${conGasto} de ${cats.length} categorías con gasto`:'Sin categorías'}${delta}</div></div>`;
-  const filas=cats.map(c=>{
+  const fila=c=>{
     const v=valCat(c),on=c.id===U.cat,e=todo?null:catEstado(c,m);
     const est=!e||!e.n?'':e.ok?' pag':'',sub=e&&e.n&&!e.ok&&e.p?`<span class="gm-est">${e.p}/${e.n} pagados</span>`:'';
     return `<div class="gm-cat${on?' on':''}${v?'':' vacia'}${est}">
       <button class="gm-row" data-act="gmCat" data-c="${c.id}" aria-expanded="${on}"><span class="ch" aria-hidden="true">›</span><span class="n">${esc(c.nombre)}${sub}</span><span class="v">${est?'<span class="rc-chk" aria-label="Pagado">✓</span>':''}${v?money(v):'sin gasto'}</span>
         ${v?`<span class="bar"><i style="width:${Math.max(2,Math.round(Math.abs(v)/maxCat*100))}%"></i></span>`:''}</button>
-      ${on?gmItems(c,m,todo,cm):''}</div>`}).join('');
+      ${on?gmItems(c,m,todo,cm):''}</div>`};
+  // las categorías sin gasto van juntas en un desplegable (salvo que ninguna tenga gasto, p. ej. un mes nuevo)
+  const sinG=conGasto&&!todo?cats.filter(c=>valCat(c)===0):[],forzar=sinG.some(c=>c.id===U.cat);
+  const filas=cats.filter(c=>!sinG.includes(c)).map(fila).join('')
+    +(sinG.length?`<details class="gm-sin" ${forzar?'open':'data-dk="gm-sin" '+(isOpen('gm-sin',false)?'open':'')}><summary><span class="t">${sinG.length} ${sinG.length===1?'categoría':'categorías'} sin gasto</span></summary><div>${sinG.map(fila).join('')}</div></details>`:'');
   const lista=`<div class="card gm-list">${filas||'<div class="empty">Sin categorías. Crea una desde el menú ⋯.</div>'}
     ${!todo&&cats.some(c=>c.items.some(i=>!i.auto&&gmAnt(c,i,m)))?`<div class="gm-pie"><button class="btn" data-act="gmCopiar">Copiar todo de ${gmAntN(m)}</button></div>`:''}</div>`;
   return `<div class="gm-wrap">${resumen}${lista}<div class="note" style="text-align:center">Puedes escribir sumas en los montos, como en Excel: <b>=12000+8500</b>. Los negativos restan.</div></div>`;
@@ -1427,27 +1436,6 @@ function vAbonos(){
   </div>
   ${detalleSaldo1()}
   <div class="two">
-    <div class="card"><div class="card-h"><h2>Registrar abono</h2></div>
-      <form data-form="abono2" class="formrow">
-        <label>Mes<input type="month" name="periodo" value="${curPer()}" required></label>
-        <div style="flex:1 1 100%;min-width:0;font-size:12px;color:var(--text-2)">
-          <div class="pick-h"><span>Compras <span class="muted">(puedes marcar varias · falta por abonar a la derecha)</span></span>
-            ${opc1.length+opcC.length>1?'<button type="button" class="btn sm" data-act="abTodas">Marcar todas</button>':''}</div>
-          <div class="pick" role="group" aria-label="Compras">
-          ${opc1.length?`<div class="g">Sin cuotas</div>${opc1.map(a=>{const f=falta1(a);return `<label><input type="checkbox" name="compraId" value="${a.id}" data-falta="${f}" data-ch="abSel"><span class="d"><small>${perShort(a.periodo)}</small>${esc(a.motivo)}</span><span class="f">${money(f)}</span>${qBtn(a.id)}</label>`}).join('')}`:''}
-          ${opcC.length?`<div class="g">En cuotas</div>${opcC.map(({c,i})=>`<label><input type="checkbox" name="compraId" value="${c.id}" data-falta="${i.falta}" data-ch="abSel"><span class="d">${esc(c.item)}</span><span class="f">${money(i.falta)}</span>${qBtn(c.id)}</label>`).join('')}`:''}
-          ${opc1.length||opcC.length?'':'<div class="vacia">No hay compras por abonar.</div>'}
-          <div class="g">Otro</div><label><input type="checkbox" name="compraId" value="_ninguna" data-ch="abSel"><span class="d">Sin compra asociada</span></label>
-          </div>
-          <div class="pick-sum" hidden></div>
-          ${quit.length?`<div class="pick-oc"><button type="button" class="lnk" data-act="abVerQuit">${U.abVerQuit?'Ocultar':'Ver'} ${quit.length===1?'1 compra quitada':quit.length+' compras quitadas'} de esta lista</button>
-            ${U.abVerQuit?`<div class="pick">${quit.map(q=>`<div class="qrow"><span class="d">${q.p?`<small>${perShort(q.p)}</small>`:''}${esc(q.n)}</span><span class="f">${money(q.f)}</span><button type="button" class="btn sm" data-act="abVolver" data-id="${q.id}">Volver a la lista</button></div>`).join('')}</div>`:''}</div>`:''}</div>
-        <label>Monto<input type="text" inputmode="numeric" class="num" name="monto" style="width:110px" required></label>
-        <label style="flex:1;min-width:100px">Nota<input type="text" name="nota"></label>
-        <button class="btn primary" type="submit">Abonar</button>
-      </form>
-      <div class="note">El abono queda conectado a la compra y se ve también en ${esc(vt('compras'))}. Si marcas varias compras, el monto propuesto es la suma de lo que les falta y cada una recibe su parte; si abonas menos, se completan en el orden de la lista.</div>
-    </div>
     <div class="card"><div class="card-h"><h2>Retiros para pagar</h2><input type="month" value="${per}" data-ch="abPer2" aria-label="Mes"></div>
       <table class="retres"><thead><tr><th class="l">${perLabel(per)}</th><th>Total</th><th>Retirado</th><th>Por retirar</th></tr></thead><tbody>
         ${[['Sin cuotas',t1,ret1m,r1.pend,'abRetiro'],['En cuotas',tC,retC,duePend,'retTodas']].map(([n,t,r,p,act])=>`<tr><td class="l">${n}</td><td>${money(t)}</td><td>${money(r)}</td><td>${money(p)}${p>0?`<div><button type="button" class="btn sm primary" data-act="${act}" data-p="${per}" aria-label="Marcar como retirado: ${n}">Retirar</button></div>`:r>0?'<div class="small pos">✓ retirado</div>':''}</td></tr>`).join('')}
@@ -1472,6 +1460,27 @@ function vAbonos(){
         <div class="note">En las compras en cuotas el abono se reparte entre las cuotas que faltan: se retira solo lo provisionado de cada cuota; el resto lo pagas por fuera. El retiro no paga la cuota: queda pagada cuando la marcas ✓ en ${esc(vt('presupuesto'))}.</div>`:'<div class="empty" style="padding:4px 0">No hay cuotas este mes.</div>'}
       </div></details>
     </div>
+    <details class="card ab-reg" data-dk="ab-reg" ${isOpen('ab-reg',!matchMedia('(max-width:820px)').matches)?'open':''}><summary><span class="t">＋ Registrar abono</span></summary><div class="inner">
+      <form data-form="abono2" class="formrow">
+        <label>Mes<input type="month" name="periodo" value="${curPer()}" required></label>
+        <div style="flex:1 1 100%;min-width:0;font-size:12px;color:var(--text-2)">
+          <div class="pick-h"><span>Compras <span class="muted">(puedes marcar varias · falta por abonar a la derecha)</span></span>
+            ${opc1.length+opcC.length>1?'<button type="button" class="btn sm" data-act="abTodas">Marcar todas</button>':''}</div>
+          <div class="pick" role="group" aria-label="Compras">
+          ${opc1.length?`<div class="g">Sin cuotas</div>${opc1.map(a=>{const f=falta1(a);return `<label><input type="checkbox" name="compraId" value="${a.id}" data-falta="${f}" data-ch="abSel"><span class="d"><small>${perShort(a.periodo)}</small>${esc(a.motivo)}</span><span class="f">${money(f)}</span>${qBtn(a.id)}</label>`}).join('')}`:''}
+          ${opcC.length?`<div class="g">En cuotas</div>${opcC.map(({c,i})=>`<label><input type="checkbox" name="compraId" value="${c.id}" data-falta="${i.falta}" data-ch="abSel"><span class="d">${esc(c.item)}</span><span class="f">${money(i.falta)}</span>${qBtn(c.id)}</label>`).join('')}`:''}
+          ${opc1.length||opcC.length?'':'<div class="vacia">No hay compras por abonar.</div>'}
+          <div class="g">Otro</div><label><input type="checkbox" name="compraId" value="_ninguna" data-ch="abSel"><span class="d">Sin compra asociada</span></label>
+          </div>
+          <div class="pick-sum" hidden></div>
+          ${quit.length?`<div class="pick-oc"><button type="button" class="lnk" data-act="abVerQuit">${U.abVerQuit?'Ocultar':'Ver'} ${quit.length===1?'1 compra quitada':quit.length+' compras quitadas'} de esta lista</button>
+            ${U.abVerQuit?`<div class="pick">${quit.map(q=>`<div class="qrow"><span class="d">${q.p?`<small>${perShort(q.p)}</small>`:''}${esc(q.n)}</span><span class="f">${money(q.f)}</span><button type="button" class="btn sm" data-act="abVolver" data-id="${q.id}">Volver a la lista</button></div>`).join('')}</div>`:''}</div>`:''}</div>
+        <label>Monto<input type="text" inputmode="numeric" class="num" name="monto" style="width:110px" required></label>
+        <label style="flex:1;min-width:100px">Nota<input type="text" name="nota"></label>
+        <button class="btn primary" type="submit">Abonar</button>
+      </form>
+      <div class="note">El abono queda conectado a la compra y se ve también en ${esc(vt('compras'))}. Si marcas varias compras, el monto propuesto es la suma de lo que les falta y cada una recibe su parte; si abonas menos, se completan en el orden de la lista.</div>
+    </div></details>
   </div>
   <div class="card"><div class="card-h"><h2>Movimientos</h2>
     <div class="chips" style="margin:0">${[['todos','Todos'],['uno','Sin cuotas'],['cuotas','En cuotas']].map(([k,l])=>`<button class="chip ${fl===k?'on':''}" data-act="movFiltro" data-f="${k}">${l}</button>`).join('')}</div></div>
