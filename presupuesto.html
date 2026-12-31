@@ -620,12 +620,30 @@ details.ab-reg>.inner{padding-left:0}
 .nueva .nov{margin:0}
 .undo button,.nueva button{all:unset;cursor:pointer;font-weight:700;padding:4px 10px;border-radius:8px;border:1px solid currentColor}
 .ojo{all:unset;box-sizing:border-box;cursor:pointer;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);color:var(--text-2);flex:none;margin-left:8px}
+.top:has(.ojo) .status{order:3;width:100%;margin-top:-6px}
 .ojo:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ojo svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 body.oculto #main :is(.big,.dp .v,.dp .s,.rc-row .v,.rc-hero .small,.kpi .v,.kpi .s,td,input.cell,input.num,.gm-row .v,.gm-ant,.gm-auto-s,.bq-f b,.chart svg,.card-h b,.vac-row){filter:blur(7px)}
 html.grande #main,html.grande .qa-hoja,html.grande .dlg{zoom:1.14}
 @media (max-width:420px){html.grande #main,html.grande .qa-hoja,html.grande .dlg{zoom:1.1}html.grande #main{padding-left:10px;padding-right:10px}html.grande .card{padding-left:10px;padding-right:10px}html.grande table.gm2 input.cell{width:92px}html.grande #main :is(th,td){padding-left:3px;padding-right:3px}html.grande .gm-items{padding-left:0}html.grande .gm-list{padding:2px 8px}html.grande .card>table td.l{white-space:normal}}
 @media (max-width:340px){html.grande #main,html.grande .qa-hoja,html.grande .dlg{zoom:1.05}html.grande table.gm2 input.cell{width:84px}html.grande .gm-pop{min-width:0;width:200px}}
+@media (max-width:340px){.gm-mes{padding-left:0}.gm-mes b{min-width:0}}
+.gm-nl{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gm-nl>:first-child{min-width:0;overflow-wrap:anywhere}.gm-nl>input{flex:1}
+.gm-nota{all:unset;box-sizing:border-box;flex:none;cursor:pointer;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);opacity:.55}
+.gm-nota.hay{opacity:1;color:var(--accent);background:var(--accent-soft)}
+.gm-nota:focus-visible{outline:2px solid var(--accent);outline-offset:1px;opacity:1}
+.gm-nota svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dlg.nota{max-height:86vh;overflow:auto}
+.nota-ed,.nota-ver{list-style:none;counter-reset:n;margin:0 0 10px;padding:0;text-align:left}
+.nota-ed li,.nota-ver li{counter-increment:n;display:grid;align-items:center;gap:6px 8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.nota-ed li{grid-template-columns:22px minmax(0,1fr) 30px}.nota-ver li{grid-template-columns:22px auto minmax(0,1fr);align-items:baseline}
+.nota-ed li::before,.nota-ver li::before{content:counter(n);font-size:13px;font-weight:700;color:var(--accent);text-align:center}
+.nota-ver span{overflow-wrap:anywhere}
+.nota-ed input{box-sizing:border-box;width:100%;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-2);background:var(--surface-2);color:var(--text)}
+.nota-ed .nm{text-align:right;font-weight:600}.nota-ed .nd{grid-column:2/4;grid-row:2}.nota-ed .x{grid-column:3;grid-row:1}
+.nota-mas{display:block;width:100%;margin-bottom:10px}
+.nota-tot{display:flex;justify-content:space-between;margin:0 0 14px;font-size:15px}.nota-tot[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1193,10 +1211,55 @@ function gmItems(c,m,todo,cm){
   const todoPag=e.n?`<div class="gm-todopag"><button class="btn sm${e.ok?'':' gm-pagar'}" data-act="gmPagarTodo">${e.ok?'Desmarcar pagos':'✓ Marcar todo como pagado'}</button></div>`:'';
   return `<div class="gm-items">${barra}${todoPag}<table class="gm2"><tbody>${c.items.map(it=>{const p=itPag(it,m);return `<tr class="${p&&it.v[m]?'pagado':''}">
       <td class="pg">${it.v[m]?`<button class="gm-pg${p?' on':''}" data-act="gmPagar" data-i="${it.id}" aria-pressed="${p}" aria-label="${p?'Pagado':'Marcar como pagado'}: ${esc(it.nombre)}" title="${p?'Pagado (toca para desmarcar)':'Marcar como pagado'}">✓</button>`:''}</td>
-      <td class="l">${gmNombre(it,ed)}${it.auto&&it.v[m]?`<span class="gm-auto-s">${esc(autoDetalle(it,U.anio,m))}</span>`:''}${(()=>{const a=it.auto||ed||!vacio(it.v[m])?null:gmAnt(c,it,m);
+      <td class="l"><span class="gm-nl">${gmNombre(it,ed)}${notaBoton(it,m)}</span>${it.auto&&it.v[m]?`<span class="gm-auto-s">${esc(autoDetalle(it,U.anio,m))}</span>`:''}${(()=>{const a=it.auto||ed||!vacio(it.v[m])?null:gmAnt(c,it,m);
         return a?`<button class="gm-ant" data-act="gmCopiarItem" data-i="${it.id}" title="Copiar el monto de ${gmAntN(m)}">↓ ${MC[(m+11)%12]} ${money(a)}</button>`:''})()}</td>
       <td>${it.auto?`<span class="gm-auto-v" title="Se calcula solo">${dash(it.v[m])}</span>`:`<input class="cell" type="text" inputmode="numeric" value="${num(it.v[m])}" data-ch="cell" data-i="${it.id}" data-m="${m}" data-col="m" data-fk="c:${it.id}:${m}" placeholder="0" aria-label="${esc(it.nombre)}, ${MESES[m]}">`}</td>
       ${ed?`<td class="x-td">${it.auto?'':`<button class="x" data-act="delItem" data-i="${it.id}" title="Eliminar ítem" aria-label="Eliminar ${esc(it.nombre)}">✕</button>`}</td>`:''}</tr>`}).join('')||`<tr><td class="l empty">Sin ítems.</td></tr>`}</tbody></table>${acc}</div>`;
+}
+// notas por ítem y mes (it.nota[m] = líneas {m:monto, d:detalle}): no se ven en la lista, solo un botón; salen en la imagen compartida
+const notaLineas=(it,m)=>(it.nota&&it.nota[m])||[];
+const lineaTxt=l=>[l.m!=null?money(l.m):'',l.d].filter(Boolean).join(' · ');
+const notaDe=(it,m)=>notaLineas(it,m).map((l,k)=>(k+1)+'. '+lineaTxt(l)).join('\n');
+const miles=s=>String(s||'').replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,12).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const notaBoton=(it,m)=>{const hay=!!notaDe(it,m),t=(hay?'Ver nota de ':'Agregar nota a ')+esc(it.nombre);
+  return `<button type="button" class="gm-nota${hay?' hay':''}" data-act="gmNota" data-i="${it.id}" aria-label="${t}" title="${t}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12l-5 5H5z"/><path d="M14 21v-5h5M8 9h8M8 13h5"/></svg></button>`};
+function ponerNota(it,m,lineas){
+  const L=(lineas||[]).map(l=>{const n=miles(l.m).replace(/\./g,'');return{m:n?+n:null,d:String(l.d||'').trim()}}).filter(l=>l.m!=null||l.d);
+  if(L.length){it.nota=it.nota||Array(12).fill(null);it.nota[m]=L}
+  else if(it.nota){it.nota[m]=null;if(!it.nota.some(Boolean))delete it.nota}
+}
+const totalNota=L=>L.reduce((s,l)=>s+(+String(l.m==null?'':l.m).replace(/\./g,'')||0),0);
+const notaFila=l=>`<li><input class="nm" type="text" inputmode="numeric" enterkeyhint="next" placeholder="Monto" aria-label="Monto" value="${l&&l.m!=null?miles(l.m):''}"><input class="nd" type="text" maxlength="80" enterkeyhint="next" placeholder="Detalle" aria-label="Detalle" value="${esc(l?l.d:'')}"><button type="button" class="x" data-n="quitar" aria-label="Quitar línea" title="Quitar línea">✕</button></li>`;
+// ventana de la nota: si ya existe, primero se muestra; "Editar" abre las líneas para escribir
+function abrirNota(id,m,editar){
+  const it=findItem(id);if(!it)return;
+  const L=notaLineas(it,m),ver=L.length&&!editar;
+  const el=document.createElement('div');el.className='dlg-fondo';
+  el.innerHTML=`<div class="dlg nota" role="dialog" aria-modal="true" aria-labelledby="notaT"><h2 id="notaT">${esc(it.nombre)}</h2><p>${MESES[m]} ${U.anio}</p>
+    ${ver?`<ol class="nota-ver">${L.map(l=>`<li><b>${l.m!=null?money(l.m):''}</b><span>${esc(l.d)}</span></li>`).join('')}</ol>`
+      :`<ol class="nota-ed">${(L.length?L:[null]).map(notaFila).join('')}</ol><button type="button" class="btn sm nota-mas" data-n="mas">+ Siguiente</button>`}
+    <div class="nota-tot"><span>Total</span><b></b></div>
+    <div class="dlg-b"><button type="button" class="btn" data-n="cerrar">${ver?'Cerrar':'Cancelar'}</button><button type="button" class="btn primary" data-n="${ver?'editar':'guardar'}">${ver?'Editar':'Guardar'}</button></div></div>`;
+  const leer=()=>[...el.querySelectorAll('.nota-ed li')].map(li=>({m:li.querySelector('.nm').value,d:li.querySelector('.nd').value}));
+  const total=()=>{const s=totalNota(ver?L:leer()),c=el.querySelector('.nota-tot');c.hidden=!s;c.querySelector('b').textContent=money(s)};
+  const siguiente=()=>{const ol=el.querySelector('.nota-ed');ol.insertAdjacentHTML('beforeend',notaFila());ol.lastElementChild.querySelector('.nm').focus()};
+  // separador de miles mientras se escribe, sin mover el cursor de lugar
+  el.addEventListener('input',e=>{const i=e.target;if(i.classList.contains('nm')){
+      const antes=i.value.slice(0,i.selectionStart).replace(/\D/g,'').length;i.value=miles(i.value);
+      let p=0;for(let n=0;p<i.value.length&&n<antes;p++)if(i.value[p]!=='.')n++;i.setSelectionRange(p,p)}
+    total()});
+  // Enter: del monto pasa al detalle; del detalle, a la línea siguiente
+  el.addEventListener('keydown',e=>{const i=e.target;if(e.key!=='Enter'||!i.matches('.nota-ed input'))return;e.preventDefault();
+    const li=i.closest('li');if(i.classList.contains('nm'))li.querySelector('.nd').focus();else if(li.nextElementSibling)li.nextElementSibling.querySelector('.nm').focus();else siguiente()});
+  el.addEventListener('click',e=>{
+    const b=e.target.closest('[data-n]');if(!b){if(e.target===el&&ver)el.remove();return}
+    const n=b.dataset.n;
+    if(n==='mas'){siguiente();return}
+    if(n==='quitar'){const li=b.closest('li');if(li.parentNode.children.length>1)li.remove();else li.querySelectorAll('input').forEach(i=>i.value='');total();return}
+    const nuevo=n==='guardar'?leer():null;el.remove();
+    if(n==='editar')abrirNota(id,m,true);
+    else if(nuevo&&!bloqueada()){const x=findItem(id);if(!x)return;ponerNota(x,m,nuevo);commit();toast(notaLineas(x,m).length?'Nota guardada ✓':'Nota borrada')}});
+  document.body.appendChild(el);total();(el.querySelector('.nm')||el.querySelector('.primary')).focus();
 }
 // nombre del ítem: texto fijo; editable solo en el modo Editar
 const gmNombre=(it,ed)=>it.auto?`<span class="gm-n">${esc(it.nombre)}<span class="pill auto" title="Se suma solo (no se edita aquí)">auto</span></span>`:ed?`<input class="name" type="text" value="${esc(it.nombre)}" data-ch="itemName" data-i="${it.id}" data-fk="n:${it.id}" aria-label="Nombre del ítem">`:`<span class="gm-n">${esc(it.nombre)}</span>`;
@@ -1898,6 +1961,7 @@ const ACT={
   go:d=>{if(d.v!==U.view){U.view=d.v;hsPush()}U.abEdit=null;U.cuEdit=null;U.vacEdit=null;render();window.scrollTo(0,0)},
   goCat:d=>{U.view='presupuesto';hsPush();U.cat=d.c;U.gmMes=U.mes;U.gmTodo=false;U.gmEdit=null;render();window.scrollTo(0,0)}, // abre la cuenta en el mismo mes que se veía en Resumen
   selCat:d=>{U.cat=d.c;render()},
+  gmNota:d=>abrirNota(d.i,gmMes()),
   dispIr:d=>{U.planPer=d.p;U.view='plan';hsPush();render();window.scrollTo(0,0)},
   addCat:()=>{const n=ask('Nombre de la nueva categoría:');if(!n)return;const c={id:nid('c'),nombre:n,items:[{id:nid('i'),nombre:n,v:Array(12).fill(null)}]};yearCats(U.anio).push(c);U.cat=c.id;commit()},
   renCat:()=>{const c=curCat();const n=ask('Nuevo nombre:',c.nombre);if(!n)return;c.nombre=n;commit()},
@@ -2832,8 +2896,10 @@ function animVac(monto,antes,despues,donde){
    Dibuja una tarjeta en un <canvas> y la comparte con navigator.share (archivos); si el navegador no puede, la descarga como PNG. */
 async function compartirImagen({titulo,sub,filas,total,pie,archivo}){
   const W=1080,P=60,RH=92,F='"Segoe UI",system-ui,-apple-system,Roboto,sans-serif';
-  const H=275+40+filas.length*RH+(total?120:0)+110;
-  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=W;const g=c.getContext('2d');
+  g.font=`400 26px ${F}`;
+  const notas=filas.map(f=>f.nota?partirTexto(g,f.nota,W-2*P):[]),alto=i=>RH+(notas[i].length?notas[i].length*34+12:0),cuerpo=sum(filas,(f,i)=>0)+filas.reduce((s,f,i)=>s+alto(i),0);
+  const H=275+40+cuerpo+(total?120:0)+110;c.height=H;
   const fit=(t,max)=>{t=String(t);if(g.measureText(t).width<=max)return t;while(t.length>1&&g.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
   const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
   g.fillStyle='#f5f5f3';g.fillRect(0,0,W,H);
@@ -2843,7 +2909,7 @@ async function compartirImagen({titulo,sub,filas,total,pie,archivo}){
   g.fillStyle='rgba(255,255,255,.6)';g.font=`600 20px ${F}`;g.textAlign='right';g.fillText('PERSONAL FINANCE',W-P,73);g.textAlign='left';
   g.fillStyle='#fff';g.font=`700 52px ${F}`;g.fillText(fit(titulo,W-2*P),P,160);
   g.fillStyle='rgba(255,255,255,.78)';g.font=`400 28px ${F}`;g.fillText(fit(sub||'',W-2*P),P,206);
-  const top=240,ch=40+filas.length*RH+(total?120:0)+20;
+  const top=240,ch=40+cuerpo+(total?120:0)+20;
   g.save();g.shadowColor='rgba(15,36,67,.14)';g.shadowBlur=30;g.shadowOffsetY=8;g.fillStyle='#fff';rr(P-20,top,W-2*P+40,ch,28);g.fill();g.restore();
   let y=top+40;
   filas.forEach((f,i)=>{
@@ -2852,7 +2918,8 @@ async function compartirImagen({titulo,sub,filas,total,pie,archivo}){
     const vw=g.measureText(f.v).width;g.textAlign='left';
     g.fillStyle='#1a1a19';g.font=`500 32px ${F}`;g.fillText(fit((f.ok?'✓ ':'')+f.n,W-2*P-vw-30),P,y+(f.s?46:58));
     if(f.s){g.fillStyle='#8a8983';g.font=`400 23px ${F}`;g.fillText(fit(f.s,W-2*P-vw-30),P,y+78)}
-    y+=RH});
+    if(notas[i].length){g.fillStyle='#52514e';g.font=`400 26px ${F}`;notas[i].forEach((l,k)=>g.fillText(l,P,y+RH+18+k*34))}
+    y+=alto(i)});
   if(total){g.fillStyle='#d3d2cc';g.fillRect(P,y+6,W-2*P,3);
     g.fillStyle='#52514e';g.font=`600 30px ${F}`;g.fillText(total.n,P,y+76);
     g.textAlign='right';g.fillStyle='#0f2443';g.font=`750 46px ${F}`;g.fillText(total.v,W-P,y+80);g.textAlign='left'}
@@ -2863,11 +2930,22 @@ async function compartirImagen({titulo,sub,filas,total,pie,archivo}){
   }catch(e){if(e&&e.name==='AbortError')return}
   download(nombre,blob,'image/png');toast('Imagen descargada: '+nombre+'. Adjúntala en WhatsApp o en un correo.');
 }
+// corta una nota en líneas que quepan en el ancho (respeta los saltos de línea)
+function partirTexto(g,texto,max){
+  const L=[];
+  String(texto).split('\n').forEach(linea=>{let act='';
+    linea.split(/\s+/).filter(Boolean).forEach(pal=>{
+      const prueba=act?act+' '+pal:pal;if(g.measureText(prueba).width<=max){act=prueba;return}
+      if(act)L.push(act);act=pal;
+      while(g.measureText(act).width>max){let n=act.length-1;while(n>1&&g.measureText(act.slice(0,n)).width>max)n--;L.push(act.slice(0,n));act=act.slice(n)}});
+    if(act)L.push(act)});
+  return L;
+}
 const slug=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
 function compartirCategoria(c,y,m){
-  const its=c.items.filter(i=>i.v[m]);if(!its.length){alert('Esta categoría no tiene montos en '+MESES[m]+'.');return}
+  const its=c.items.filter(i=>i.v[m]||notaDe(i,m));if(!its.length){alert('Esta categoría no tiene montos en '+MESES[m]+'.');return}
   compartirImagen({titulo:c.nombre,sub:`${vt('presupuesto')} · ${MESES[m]} ${y}`,
-    filas:its.map(i=>({n:i.nombre,v:money(i.v[m]),ok:itPag(i,m),s:itPag(i,m)?'Pagado':(i.auto?autoDetalle(i,y,m):''),neg:i.v[m]<0})),
+    filas:its.map(i=>({n:i.nombre,nota:notaDe(i,m),v:money(i.v[m]||0),ok:itPag(i,m),s:itPag(i,m)?'Pagado':(i.auto?autoDetalle(i,y,m):''),neg:i.v[m]<0})),
     total:{n:'Total '+c.nombre,v:money(catTotal(c,m))},archivo:`${slug(c.nombre)}_${slug(MESES[m])}_${y}`});
 }
 Object.assign(ACT,{
@@ -2878,10 +2956,10 @@ Object.assign(ACT,{
       filas:V.aportantes.map(p=>{const t=sum(ab,r=>r.montos[p.id]),n=ab.filter(r=>r.montos[p.id]).length;return{n:p.nombre+(p.id===yo&&!/^yo$/i.test(String(p.nombre).trim())?' (yo)':''),v:money(t),s:n+(n===1?' abono':' abonos')}}),
       total:{n:'Total acumulado',v:money(totalVac())},archivo:'ahorro_vacaciones_'+today()})},
   gmCompartirCat:()=>{const c=curCat();if(c)compartirCategoria(c,U.anio,gmMes())},
-  gmCompartirMes:d=>{const y=U.anio,m=gmMes(),cs=yearCats(y).filter(c=>catTotal(c,m));document.querySelectorAll('details.gm-menu[open]').forEach(x=>x.open=false);
+  gmCompartirMes:d=>{const y=U.anio,m=gmMes(),cs=yearCats(y).filter(c=>catTotal(c,m)||c.items.some(i=>notaDe(i,m)));document.querySelectorAll('details.gm-menu[open]').forEach(x=>x.open=false);
     if(!cs.length){alert('No hay gastos en '+MESES[m]+'.');return}
     compartirImagen({titulo:`${vt('presupuesto')} · ${MESES[m]} ${y}`,sub:`${cs.length} categorías con gasto`,
-      filas:cs.map(c=>{const e=catEstado(c,m);return{n:c.nombre,v:money(catTotal(c,m)),ok:e.ok,s:e.ok?'Pagado':e.p?`${e.p} de ${e.n} pagados`:`${e.n} ${e.n===1?'ítem':'ítems'}`}}),
+      filas:cs.map(c=>{const e=catEstado(c,m);return{n:c.nombre,nota:c.items.filter(i=>notaDe(i,m)).map(i=>i.nombre+':\n'+notaDe(i,m)).join('\n'),v:money(catTotal(c,m)),ok:e.ok,s:e.ok?'Pagado':e.p?`${e.p} de ${e.n} pagados`:`${e.n} ${e.n===1?'ítem':'ítems'}`}}),
       total:{n:'Total del mes',v:money(monthTotal(y,m))},archivo:`gastos_${slug(MESES[m])}_${y}`})},
   metaDel:d=>{const a=PER().metas,m=a.find(x=>x.id===d.m);if(!confirm(`¿Eliminar "${m.nombre}"${m.abonos.length?` y sus ${m.abonos.length} abonos`:''}?`))return;a.splice(a.indexOf(m),1);commit()},
   metaAbDel:d=>{const m=PER().metas.find(x=>x.id===d.m),a=m.abonos.find(x=>x.id===d.a);if(!confirm(`¿Eliminar el abono de ${money(a.monto)}?`))return;m.abonos.splice(m.abonos.indexOf(a),1);commit()},
@@ -3237,9 +3315,9 @@ Object.assign(ACT,{
 });
 
 /* ---- aviso de versión nueva (la app abierta no se entera sola), con el detalle de los cambios ---- */
-const VERSION='20261230223040';
+const VERSION='20261230224213';
 // ⚠ Actualizar esta lista antes de cada subida (una sola línea, JSON): la app abierta la lee de la versión nueva.
-const NOVEDADES=["Resumen nuevo: disponible del mes, avance de pagos y categorías con íconos","Temas Marino y dorado y Bosque (se quitó Galaxia)","Buscar compras por mes, tarjeta o nombre, con totales","Deshacer después de borrar y copia automática antes de restaurar","Ocultar montos, letra grande y cierre del mes","Íconos en el menú Más y atajo para agregar una compra (Android)","Respaldos con clave","Arreglo: Gasto mensual ya no se ensancha al abrir una categoría"];
+const NOVEDADES=["Notas en cada ítem de Gasto mensual: líneas numeradas con monto y detalle","Las notas salen en la imagen que compartes"];
 const listaNovedades=l=>`<ul class="nov">${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
 let versionVista=0;
 function avisoVersion(cambios){
