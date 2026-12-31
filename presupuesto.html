@@ -671,6 +671,18 @@ html.grande #main,html.grande .qa-hoja,html.grande .dlg{zoom:1.14}
 @keyframes fOnda{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.08)}}
 @keyframes fDedo{50%{transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){.f-luz,.f-globo{transition:none}.f-luz::after,.f-luz i{animation:none}}
+.memo-mes{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}.memo-mes b{min-width:150px;text-align:center}
+.memo-lista{list-style:none;margin:0;padding:0}
+.memo-lista li{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}.memo-lista li:last-child{border-bottom:0}
+.memo-ok{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--border-2);display:grid;place-items:center;color:transparent;font-weight:700}
+.memo-lista li.listo .memo-ok{background:var(--accent);border-color:var(--accent);color:#fff}.memo-ok:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.memo-t{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}.memo-t small{display:block;color:var(--muted);font-size:12px}
+.memo-lista li.listo .memo-t{text-decoration:line-through;color:var(--muted)}
+.memo-x{display:flex;flex:none}
+.memo-vacia{color:var(--muted);justify-content:center}
+.memo-tot{display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:10px}
+textarea[name="texto"]{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-2);background:var(--surface-2);color:var(--text);resize:vertical}
+body.oculto .memo-m{filter:blur(7px)}
 </style>
 </head>
 <body>
@@ -986,6 +998,7 @@ const VIEWS={
   emergencia:{t:'Fondo de emergencia',f:vEmergencia},
   sep2:null,
   inversiones:{t:'Inversiones',f:vInversiones},
+  notas:{t:'Notas',f:()=>vNotas()},
   ajustes:{t:'Respaldo y ajustes',f:vAjustes},
   config:{t:'Configuración',f:vConfig},
   ayuda:{t:'Cómo usar',f:()=>vAyuda()},
@@ -1024,6 +1037,7 @@ function navMovil(){
 }
 // un ícono por sección del menú "Más"
 const MAS_IC={
+  notas:'<path d="M5 4h14v12l-5 5H5z"/><path d="M14 21v-5h5M8 9h8M8 13h5"/>',
   ayuda:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/>',
   inicio:'<path d="M8 5l11 7-11 7z"/>',
   plan:'<path d="M6 3h12v18H6z"/><path d="M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',
@@ -3347,9 +3361,9 @@ Object.assign(ACT,{
 });
 
 /* ---- aviso de versión nueva (la app abierta no se entera sola), con el detalle de los cambios ---- */
-const VERSION='20261230234342';
+const VERSION='20261230235400';
 // ⚠ Actualizar esta lista antes de cada subida (una sola línea, JSON): la app abierta la lee de la versión nueva.
-const NOVEDADES=["«Cómo usar» nuevo: te muestra en tu propia app dónde tocar"];
+const NOVEDADES=["Nueva sección Notas (en Más): recordatorios personales por mes","«Cómo usar» te muestra en tu propia app dónde tocar"];
 const listaNovedades=l=>`<ul class="nov">${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
 let versionVista=0;
 function avisoVersion(cambios){
@@ -3421,6 +3435,7 @@ const RECORRIDOS={
   consorcio:{pasos:pasos('consorcio',[['Lo que tienes apartado en la cuenta',['#main .big']],['Escribe el saldo de tu banco para comparar',['[data-ch="saldoReal"]']],['Agrega dinero que dejaste guardado',['[data-act="addFondo"]']]])},
   emergencia:{pasos:pasos('emergencia',[['Aquí creas tu fondo y agregas plata',['#main form','#main .card']]])},
   inversiones:{pasos:pasos('inversiones',[['Agrega dónde inviertes',['[data-act="invAddPlat"]']]])},
+  notas:{pasos:pasos('notas',[['Elige el mes',['.memo-mes']],['Escribe lo que quieres recordar y toca Agregar',['form[data-form="memo"]']],['Toca ✓ cuando ya esté listo',['.memo-ok','#memoLista']]])},
   ajustes:{pasos:pasos('ajustes',[['Descarga un respaldo para no perder nada',['#main [data-act="exportar"]']],['Aquí buscas actualizaciones',['[data-act="buscarVersion"]']]])},
   config:{pasos:pasos('config',[['Cambia colores y activa letra grande',['[data-ch="letra"]']]])}
 };
@@ -3431,6 +3446,7 @@ const TAREAS={
   queda:{t:'Saber cuánta plata me queda',v:'resumen',pasos:[['Toca Resumen',enMenu('resumen'),{v:'presupuesto'}],['Este es tu disponible del mes',['.dp'],{v:'resumen'}]]},
   detalle:{t:'Mandar un detalle por WhatsApp',v:'presupuesto',pasos:[['Toca Gasto',enMenu('presupuesto'),{v:'resumen'}],['Abre la categoría',['.gm-cat .gm-row'],{v:'presupuesto'}],['Anota el detalle aquí',['.gm-items .gm-nota'],{v:'presupuesto',cat:true}],['Toca Compartir',['[data-act="gmCompartirCat"]'],{v:'presupuesto',cat:true}]]},
   tarjeta:{t:'Ver qué compré con una tarjeta',v:'compras',pasos:[['Toca Compras',enMenu('compras'),{v:'resumen'}],['Toca Buscar',['[data-act="compTab"][data-t="buscar"]'],{v:'compras'}],['Elige mes y tarjeta: abajo sale el total',['.bq-f','#bqRes'],{v:'compras',tab:'buscar'}]]},
+  recordar:{t:'Dejar un recordatorio',v:'notas',pasos:llegar('notas').concat([['Escribe qué quieres recordar y toca Agregar',['form[data-form="memo"]'],{v:'notas'}]])},
   respaldo:{t:'No perder mis datos',v:'ajustes',pasos:llegar('ajustes').concat([['Descarga un respaldo',['#main [data-act="exportar"]'],{v:'ajustes'}]])}
 };
 const PALABRAS=[['Categoría','Un grupo de gastos, como Servicios o una tarjeta.'],['Ítem','Cada gasto dentro de una categoría, como Luz.'],['Abono','Plata que apartas antes para pagar algo.'],['A favor','Tu renta más lo que ya tenías apartado para ese mes.'],['Disponible','Lo que queda al restar los gastos a lo que tienes a favor. Es aproximado.']];
@@ -3501,6 +3517,46 @@ function recFin(silencio){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')recFin()});
 Object.assign(ACT,{recorrer:d=>{const r=(d.tipo==='tarea'?TAREAS:RECORRIDOS)[d.k];if(r)recorrer(r,d.tipo==='tarea'?r.t:nombreRec(d.k))}});
+
+/* ---- Notas: recordatorios personales por mes (D.notas). No suman ni se conectan con nada más ---- */
+const MEMOS=()=>D.notas||(D.notas=[]);
+const memosDe=p=>(D.notas||[]).filter(n=>n.periodo===p);
+const memosAtrasados=p=>(D.notas||[]).filter(n=>n.periodo<p&&!n.listo).sort((a,b)=>a.periodo.localeCompare(b.periodo));
+// crea o edita (con id); sin texto no guarda
+function guardarMemo({id,periodo,texto,monto}){
+  texto=String(texto||'').trim();if(!texto||!/^\d{4}-\d{2}$/.test(periodo))return null;
+  const n=+miles(monto).replace(/\./g,'')||null,x=id&&MEMOS().find(m=>m.id===id);
+  if(x)return Object.assign(x,{periodo,texto,monto:n});
+  const nuevo={id:nid('r'),periodo,texto,monto:n,listo:false};MEMOS().push(nuevo);return nuevo;
+}
+const memoFila=(n,conMes)=>`<li class="${n.listo?'listo':''}"><button type="button" class="memo-ok" data-act="memoListo" data-id="${n.id}" aria-pressed="${!!n.listo}" aria-label="${n.listo?'Marcar como pendiente':'Marcar como listo'}">✓</button>
+  <div class="memo-t">${esc(n.texto)}${conMes?`<small>${perLabel(n.periodo)}</small>`:''}</div>${n.monto?`<b class="memo-m">${money(n.monto)}</b>`:''}
+  <span class="memo-x"><button type="button" class="x" data-act="memoEditar" data-id="${n.id}" title="Editar" aria-label="Editar">✎</button><button type="button" class="x" data-act="memoBorrar" data-id="${n.id}" title="Eliminar" aria-label="Eliminar">✕</button></span></li>`;
+function vNotas(){
+  const p=U.memoPer||curPer(),L=memosDe(p).sort((a,b)=>a.listo-b.listo),A=memosAtrasados(p),e=U.memoEdit&&MEMOS().find(n=>n.id===U.memoEdit);
+  const pend=L.filter(n=>!n.listo),total=sum(pend,n=>n.monto||0);
+  return `<p class="small muted" style="margin-top:0">Recordatorios personales. No suman ni restan en el resto de la app.</p>
+  <div class="card"><div class="memo-mes"><button type="button" class="gm-nav" data-act="memoMes" data-d="-1" aria-label="Mes anterior">‹</button><b>${perLabel(p)}</b><button type="button" class="gm-nav" data-act="memoMes" data-d="1" aria-label="Mes siguiente">›</button></div>
+    <ul class="memo-lista" id="memoLista">${L.map(n=>memoFila(n)).join('')||'<li class="memo-vacia">No hay notas este mes.</li>'}</ul>
+    ${total?`<div class="memo-tot"><span>Pendiente este mes</span><b class="memo-m">${money(total)}</b></div>`:''}</div>
+  <div class="card"><div class="card-h"><h2>${e?'Editar nota':'Nueva nota'}</h2></div>
+    <form data-form="memo" class="formrow">
+      <label style="flex:1 1 100%">¿Qué quieres recordar?<textarea name="texto" rows="3" maxlength="300" required placeholder="Ej.: le presté plata a un amigo">${esc(e?e.texto:'')}</textarea></label>
+      <label>Monto (opcional)<input type="text" inputmode="numeric" name="monto" class="num memo-monto" value="${e&&e.monto?miles(e.monto):''}" style="width:130px"></label>
+      <label>Mes<input type="month" name="periodo" value="${e?e.periodo:p}" required></label>
+      <button class="btn primary" type="submit">${e?'Guardar cambios':'Agregar'}</button>${e?'<button class="btn" type="button" data-act="memoCancelar">Cancelar</button>':''}
+    </form></div>
+  ${A.length?`<div class="card"><div class="card-h"><h2>Pendientes de meses anteriores</h2></div><ul class="memo-lista">${A.map(n=>memoFila(n,true)).join('')}</ul></div>`:''}`;
+}
+document.addEventListener('input',e=>{const i=e.target;if(i.classList&&i.classList.contains('memo-monto'))i.value=miles(i.value)});
+Object.assign(ACT,{
+  memoMes:d=>{U.memoPer=perAdd(U.memoPer||curPer(),+d.d);U.memoEdit=null;render()},
+  memoListo:d=>{const n=MEMOS().find(x=>x.id===d.id);if(!n)return;n.listo=!n.listo;commit()},
+  memoEditar:d=>{U.memoEdit=d.id;render();document.querySelector('form[data-form="memo"]').scrollIntoView({block:'center'})},
+  memoCancelar:()=>{U.memoEdit=null;render()},
+  memoBorrar:d=>{const antes=JSON.stringify(D),a=MEMOS(),i=a.findIndex(x=>x.id===d.id);if(i<0)return;a.splice(i,1);if(U.memoEdit===d.id)U.memoEdit=null;commit();avisoDeshacer(antes)},
+});
+FORM.memo=f=>{const d=Object.fromEntries(new FormData(f)),n=guardarMemo(Object.assign(d,{id:U.memoEdit}));if(!n){toast('Escribe qué quieres recordar.');return}U.memoEdit=null;U.memoPer=n.periodo;commit();toast('Nota guardada ✓')};
 
 {const s=SEC.rec&&sesValida();if(s)abrirConRaw(unb64(s.k)).catch(()=>{sesBorrar();render()});else render()}
 if(obNecesario())obIniciar(); // primer uso en este dispositivo: bienvenida sobre la app
