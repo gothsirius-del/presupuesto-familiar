@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <script>/* tema elegido (claro/oscuro), antes de dibujar para que no parpadee */
-try{var _t=localStorage.getItem('presupuesto_tema'),_m={claro:'light',oscuro:'dark',rosa:'rosa',galaxia:'galaxia'};if(_m[_t])document.documentElement.dataset.theme=_m[_t]}catch(e){}</script>
+try{var _t=localStorage.getItem('presupuesto_tema'),_m={claro:'light',oscuro:'dark',rosa:'rosa',galaxia:'galaxia',marino:'marino',bosque:'bosque'};if(_m[_t])document.documentElement.dataset.theme=_m[_t]}catch(e){}</script>
 <style>
 :root{
   --bg:#f5f5f3; --surface:#ffffff; --surface-2:#f1f1ee; --border:#e4e3de; --border-2:#d3d2cc;
@@ -39,6 +39,22 @@ try{var _t=localStorage.getItem('presupuesto_tema'),_m={claro:'light',oscuro:'da
   --pos:#55c483; --neg:#ef7a7a; --warn-bg:#352b12; --warn:#f0c766;
   --series-1:#3987e5; --grid:#2a2a27; --pos-soft:#17301f;
   color-scheme:dark;
+}
+:root[data-theme="marino"]{
+  --bg:#0f2443; --surface:#17305a; --surface-2:#1f3b6b; --border:#2c4772; --border-2:#3c5a8a;
+  --text:#f3f5fa; --text-2:#d2dbec; --muted:#a9b8d4;
+  --accent:#d6a84e; --accent-ink:#0f2443; --accent-soft:#2b3f5c;
+  --pos:#6fd39b; --neg:#ff9a93; --warn-bg:#3a3420; --warn:#f0cf7a;
+  --series-1:#d6a84e; --grid:#243f6c; --pos-soft:#173f45;
+  color-scheme:dark;
+}
+:root[data-theme="bosque"]{
+  --bg:#eef3ee; --surface:#ffffff; --surface-2:#e6eee7; --border:#dde8df; --border-2:#c5d6c9;
+  --text:#182a20; --text-2:#3d5347; --muted:#66796d;
+  --accent:#26704a; --accent-ink:#ffffff; --accent-soft:#dfeee5;
+  --pos:#12773a; --neg:#b53b36; --warn-bg:#fbf0d5; --warn:#6f4c00;
+  --series-1:#26704a; --grid:#e3ebe4; --pos-soft:#ddf0e3;
+  color-scheme:light;
 }
 /* Tema Rosa (estilo K-pop / Barbie): rosado fucsia con toques lila */
 :root[data-theme="rosa"]{
@@ -575,6 +591,37 @@ html.ob-on,html.ob-on body{overflow:hidden}
 .mas-lista button.on{background:var(--accent-soft);color:var(--accent);font-weight:650}
 .pick label .q{margin:-5px -10px -5px 8px;min-width:40px;min-height:34px;border-left:1px solid var(--border);border-radius:0;font-size:14px}
 .rc-hero{margin:2px 0 10px}.rc-hero .big{margin:2px 0}
+/* Resumen (30-12-2026): disponible protagonista, anillo de pagos, categorías con ícono y barra, tendencia */
+.dp{all:unset;box-sizing:border-box;display:block;width:100%;max-width:760px;cursor:pointer;padding:2px 4px 14px}
+.dp:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.dp span{display:block}
+.dp .l,.dp .s{font-size:13px;color:var(--muted)}
+.dp .v{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--accent);overflow-wrap:anywhere}
+.dp.neg .v{color:var(--neg)}
+.rc-aro{display:flex;align-items:center;gap:16px;margin:2px 0 12px}
+.rc-aro svg{flex:none}
+.rc-aro .fondo{fill:none;stroke:var(--surface-2);stroke-width:8}
+.rc-aro .avance{fill:none;stroke:var(--pos);stroke-width:8;stroke-linecap:round}
+.rc-aro text{fill:var(--text);font-size:15px;font-weight:650}
+.rc-aro .big{font-size:26px;margin:1px 0}
+.rc-ic{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.rc-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rc-row .m{flex:1;min-width:0}
+.rc-row .l1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rc-row .l1 .v{padding:1px 8px;margin-right:-8px}
+.rc-br{display:block;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin:4px 0 2px}
+.rc-br i{display:block;height:100%;border-radius:3px}
+.rc-row small{display:block;font-size:12px;color:var(--muted)}
+.rc-row.ok small{color:var(--pos)}
+.anim .rc-br i{animation:rcCrece .4s ease both}
+.anim .rc-aro .avance{animation:rcAro .4s ease both}
+@keyframes rcCrece{from{width:0}}
+@keyframes rcAro{from{stroke-dasharray:0 200}}
+@media (prefers-reduced-motion:reduce){.anim .rc-br i,.anim .rc-aro .avance{animation:none}}
+.chart.tend{height:170px}
+.chart .linea{fill:none;stroke:var(--series-1);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.chart .pt{fill:var(--surface);stroke:var(--series-1);stroke-width:2}
+.chart .pt.sel{fill:var(--series-1)}
 .gm-sin{border-top:1px solid var(--border)}.gm-sin>summary{padding:13px 0;color:var(--muted)}.gm-sin>div>.gm-cat{border-top:1px solid var(--border)}
 details.ab-reg>.inner{padding-left:0}
 </style>
@@ -881,7 +928,7 @@ if(!U.open) U.open={};
 
 /* ================= vistas ================= */
 const VIEWS={
-  resumen:{t:'Resumen',f:vResumen,after:drawChart},
+  resumen:{t:'Resumen',f:vResumen,after:resumenListo},
   presupuesto:{t:'Gasto mensual',f:vPresupuesto},
   plan:{t:'Presupuesto',f:vPlan,after:drawPlanChart},
   sep1:null,
@@ -979,37 +1026,69 @@ function vResumen(){
     <form data-form="nombre" class="formrow"><label style="flex:1;min-width:160px">Tu nombre<input type="text" name="nombre" autocomplete="given-name" maxlength="40" required></label>
     <button class="btn primary" type="submit">Guardar</button><button class="btn" type="button" data-act="nombreOmitir">Ahora no</button></form>
     <div class="note">Así la app te saluda cada vez que entras. Puedes cambiarlo en Configuración.</div></div>`:'';
+  // disponible del mes elegido: es referencial (de ahí sale el día a día y lo que se va apartando para el mes siguiente)
+  const per=y+'-'+pad(m+1),r=visible('plan')?presMes(per):null;
+  const disp=!r?'':!r.favor?`<button class="dp" data-act="go" data-v="plan"><span class="l">Disponible de ${MESES[m].toLowerCase()}</span><span class="s">Agrega tu renta en ${esc(vt('plan'))} para ver cuánto te queda.</span></button>`
+    :`<button class="dp${r.saldo<0?' neg':''}" data-act="dispIr" data-p="${per}"><span class="l">${r.saldo<0?'Faltaría aproximadamente':'Disponible aproximado'} en ${MESES[m].toLowerCase()}</span><span class="v" id="dpV" data-v="${Math.abs(r.saldo)}">${money(Math.abs(r.saldo))}</span><span class="s">A favor ${money(r.favor)} · gastos ${money(r.gastos)}</span></button>`;
+  resumenSig=[per,r&&r.saldo,tot[m],sum(cats,c=>catEstado(c,m).pagado)].join('|');
   return `${pideNombre}<div class="toolbar">
     <label>Año <select data-ch="anio">${yearOpts()}</select></label>
     <label>Mes <select data-ch="mes">${MESES.map((n,i)=>`<option value="${i}" ${i===m?'selected':''}>${n}</option>`).join('')}</select></label>
   </div>
+  ${disp}
   ${cuentasMes(cats,y,m,delta)}
   <div class="kpis">
     ${kpi('Promedio mensual '+y,money(avg),con.length+' meses con datos')}
     ${kpi('Total año '+y,money(sum(tot)),'&nbsp;')}
-    ${visible('plan')?(()=>{const r=presMes(curPer());return kpi('Saldo proyectado · '+perLabel(curPer()),saldoHtml(r.saldo),'a favor '+money(r.favor)+' · gastos '+money(r.gastos),'plan')})():''}
     ${visible('consorcio')?kpi('Saldo '+esc(vt('consorcio')),money(saldoConsorcio()),'calculado según registros','consorcio'):''}
     ${visible('emergencia')&&D.emergencia&&D.emergencia.institucion?kpi(esc(vt('emergencia')),money(feSaldo()),esc(D.emergencia.institucion)+(feTasaAnual()?' · con intereses':''),'emergencia'):''}
     ${visible('inversiones')?kpi(esc(vt('inversiones'))+' (aportado)',money(sum(D.inversiones,invAportado)),esc(D.inversiones.map(p=>p.nombre).join(' + ')),'inversiones'):''}
   </div>
-  <div class="card"><div class="card-h"><h2>Gasto mensual ${y}</h2><span class="muted small">Clic en una barra para seleccionar el mes</span></div><div id="chart" class="chart"></div></div>`;
+  <div class="card"><div class="card-h"><h2>Gasto últimos 6 meses</h2><span class="small"><span class="muted">${MESES[m]}</span> <b>${money(tot[m])}</b></span></div><div id="chart" class="chart tend"></div></div>`;
 }
 /* Cuentas del mes elegido (encabezado o gráfico): una fila por categoría con su estado de pago.
    Verde = todos los ítems con monto de ese mes marcados como pagados en Gasto mensual. */
 function cuentasMes(cats,y,m,delta){
-  const E=cats.map(c=>({c,e:catEstado(c,m)})),con=E.filter(x=>x.e.total),vacias=E.length-con.length;
+  const E=cats.map((c,i)=>({c,i,e:catEstado(c,m)})),con=E.filter(x=>x.e.total),vacias=E.length-con.length;
   const tot=sum(con,x=>x.e.total),pag=sum(con,x=>x.e.pagado),listas=con.filter(x=>x.e.ok).length;
-  const fila=({c,e})=>`<button class="rc-row${e.ok?' ok':''}" data-act="goCat" data-c="${c.id}">
-      <span class="n">${esc(c.nombre)}<small>${e.ok?'Pagado':e.p?`${e.p} de ${e.n} pagados`:'Por pagar'}</small></span>
-      <span class="v">${e.ok?'<span class="rc-chk" aria-hidden="true">✓</span>':''}${money(e.total)}</span></button>`;
+  const max=Math.max(1,...con.map(x=>Math.abs(x.e.total))),pct=tot?Math.round(Math.min(1,Math.max(0,pag/tot))*100):0;
+  const fila=({c,i,e})=>{const[color,icono]=catEstilo(c,i);
+    return `<button class="rc-row${e.ok?' ok':''}" data-act="goCat" data-c="${c.id}">
+      <span class="rc-ic" style="background:${color}"><svg viewBox="0 0 24 24" aria-hidden="true">${icono}</svg></span>
+      <span class="m"><span class="l1"><span class="n">${esc(c.nombre)}</span><span class="v">${e.ok?'<span class="rc-chk" aria-hidden="true">✓</span>':''}${money(e.total)}</span></span>
+      <span class="rc-br" aria-hidden="true"><i style="width:${Math.max(2,Math.round(Math.abs(e.total)/max*100))}%;background:${color}"></i></span>
+      <small>${e.ok?'Pagado':e.p?`${e.p} de ${e.n} pagados`:'Por pagar'}</small></span></button>`};
   return `<div class="card rc"><div class="card-h"><h2>Cuentas de ${MESES[m]} ${y}</h2>${con.length?`<span class="small muted">${listas} de ${con.length} pagadas</span>`:''}</div>
-    ${con.length?`<div class="rc-hero"><span class="small muted">Por pagar</span><div class="big">${money(tot-pag)}</div>${delta==null?'':`<div class="small muted">Gasto del mes ${money(tot)} · ${delta>=0?'+':'−'}${money(Math.abs(delta))} vs mes anterior</div>`}</div>`:''}
-    ${con.length?`<div class="rc-list">${con.map(fila).join('')}</div>
-    <div class="rc-tot"><div class="row"><span>Total</span><b>${money(tot)}</b></div>
-      <div class="rc-barra" aria-hidden="true"><i style="width:${tot?Math.round(Math.min(1,Math.max(0,pag/tot))*100):0}%"></i></div>
-      <div class="small"><span class="pos">Pagado ${money(pag)}</span> · <span class="muted">Por pagar ${money(tot-pag)}</span></div></div>`
+    ${con.length?`<div class="rc-aro"><svg width="76" height="76" viewBox="0 0 76 76" role="img" aria-label="${pct}% pagado"><circle class="fondo" cx="38" cy="38" r="31"/>${pct?`<circle class="avance" cx="38" cy="38" r="31" stroke-dasharray="${(194.8*pct/100).toFixed(1)} 200" transform="rotate(-90 38 38)"/>`:''}<text x="38" y="43" text-anchor="middle">${pct}%</text></svg>
+      <div class="rc-hero"><span class="small muted">Por pagar</span><div class="big">${money(tot-pag)}</div><div class="small muted"><span class="pos">Pagado ${money(pag)}</span> de ${money(tot)}</div>${delta==null?'':`<div class="small muted">${delta>=0?'+':'−'}${money(Math.abs(delta))} vs mes anterior</div>`}</div></div>
+    <div class="rc-list">${con.map(fila).join('')}</div>`
     :'<div class="empty">Sin gastos registrados este mes.</div>'}
     ${vacias&&con.length?`<div class="small muted" style="margin-top:8px">${vacias} ${vacias===1?'categoría':'categorías'} sin gasto este mes. Toca una cuenta para marcar sus pagos en ${esc(vt('presupuesto'))}.</div>`:''}</div>`;
+}
+// color e ícono de cada categoría según su nombre; las que no calzan toman un color de la lista, en orden
+const CAT_ESTILOS=[
+  [/vivienda|hogar|casa|arriendo|dividendo/,'#3f6fc4','<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'],
+  [/tarjeta|^tc\b|compras|credito|deuda/,'#7d5cc0','<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>'],
+  [/aliment|super|comida|feria/,'#23855f','<path d="M3 4h2l2.4 11h10.2L20 7H6"/><circle cx="9" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/>'],
+  [/servicio|luz|agua|gas\b|internet|cuentas/,'#b0741a','<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'],
+  [/transporte|auto|bencina|vehiculo/,'#1f7f96','<path d="M4 16v-4l2-5h12l2 5v4z"/><path d="M4 12h16M7 16v2M17 16v2"/>'],
+  [/salud|isapre|fonasa|farmacia/,'#b94a5c','<path d="M12 20s-8-4.6-8-10.4A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.6C20 15.4 12 20 12 20z"/>'],
+  [/educa|colegi|estudio|universidad|cae\b/,'#5560b8','<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5"/>'],
+  [/ahorro|inversion|fondo|vacacion/,'#8a7a1c','<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>'],
+  [/banco/,'#4d6a8a','<path d="M3 9l9-5 9 5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>'],
+];
+const CAT_COLORES=['#6a7686','#9a5b86','#4f7f3c','#a85f38'];
+function catEstilo(c,i){const n=String(c.nombre||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),x=CAT_ESTILOS.find(e=>e[0].test(n));
+  return x?[x[1],x[2]]:[CAT_COLORES[i%CAT_COLORES.length],'<path d="M4 12V4h8l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1.2"/>']}
+// animaciones del Resumen: cortas y solo al entrar o cuando cambia un dato
+let resumenSig='',resumenVisto='';
+function resumenListo(){
+  drawChart();
+  const main=document.getElementById('main'),nuevo=resumenSig!==resumenVisto;resumenVisto=resumenSig;
+  main.classList.toggle('anim',nuevo);
+  const el=document.getElementById('dpV');if(!el||!nuevo||sinMovimiento())return;
+  const fin=+el.dataset.v;let ini;
+  requestAnimationFrame(function paso(t){ini=ini||t;const p=Math.min(1,(t-ini)/400);el.textContent=money(fin*p);if(p<1&&el.isConnected)requestAnimationFrame(paso)});
 }
 // estado de pago de una categoría en el mes m: solo cuentan los ítems con monto
 const itPag=(it,m)=>!!(it.pag&&it.pag[m]);
@@ -1020,28 +1099,18 @@ function compact(n){if(Math.abs(n)>=1e6)return(n/1e6).toLocaleString('es-CL',{ma
 function barPath(x,y,w,h,r){r=Math.min(r,h,w/2);return`M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`}
 function drawChart(){
   const el=document.getElementById('chart');if(!el)return;
-  const y=U.anio,vals=MESES.map((_,i)=>monthTotal(y,i));
-  const W=Math.max(el.clientWidth,200),H=el.clientHeight||240,ml=58,mr=6,mt=24,mb=26,pw=W-ml-mr,ph=H-mt-mb;
-  const max=Math.max(...vals,1),step=niceStep(max/4),top=Math.ceil(max/step)*step;
-  const sy=v=>mt+ph-(Math.max(v,0)/top)*ph;
-  let g='';
-  for(let t=0;t<=top+.5;t+=step){const yy=sy(t);g+=`<line x1="${ml}" x2="${W-mr}" y1="${yy}" y2="${yy}" class="gl"/><text x="${ml-8}" y="${yy+4}" class="ax" text-anchor="end">${compact(t)}</text>`}
-  const band=pw/12,bw=Math.min(band*.6,42);
-  vals.forEach((v,i)=>{
-    const x=ml+band*i+(band-bw)/2,y1=sy(v),h=sy(0)-y1,sel=i===U.mes;
-    if(h>0.5)g+=`<path d="${barPath(x,y1,bw,h,4)}" class="bar${sel?' sel':''}"/>`;
-    g+=`<text x="${x+bw/2}" y="${H-7}" class="ax${sel?' axsel':''}" text-anchor="middle">${MC[i]}</text>`;
-    if(sel&&v)g+=`<text x="${x+bw/2}" y="${y1-7}" class="vl" text-anchor="middle">${compact(v)}</text>`;
+  const sel=U.anio+'-'+pad(U.mes+1),P=Array.from({length:6},(_,i)=>perAdd(sel,i-5)).filter(p=>D.presupuesto[p.slice(0,4)]);
+  const vals=P.map(p=>monthTotal(p.slice(0,4),+p.slice(5)-1));
+  const W=Math.max(el.clientWidth,200),H=el.clientHeight||170,ml=28,mr=28,mt=24,mb=26,ph=H-mt-mb;
+  const max=Math.max(...vals,1),paso=P.length>1?(W-ml-mr)/(P.length-1):0;
+  const px=i=>P.length>1?ml+paso*i:W/2,py=v=>mt+ph-(Math.max(v,0)/max)*ph;
+  let g=`<line class="gl" x1="0" x2="${W}" y1="${mt+ph}" y2="${mt+ph}"/><polyline class="linea" points="${vals.map((v,i)=>px(i)+','+py(v)).join(' ')}"/>`;
+  P.forEach((p,i)=>{const s=p===sel;
+    g+=`<circle class="pt${s?' sel':''}" cx="${px(i)}" cy="${py(vals[i])}" r="${s?5:4}"/><text x="${px(i)}" y="${H-7}" class="ax${s?' axsel':''}" text-anchor="middle">${MC[+p.slice(5)-1]}</text>`;
   });
-  vals.forEach((v,i)=>{g+=`<rect class="hit" data-i="${i}" x="${ml+band*i}" y="${mt}" width="${band}" height="${ph}" fill="transparent"/>`});
-  el.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="Gasto mensual ${y} por mes">${g}</svg><div class="tip" hidden></div>`;
-  const tip=el.querySelector('.tip');
-  el.querySelectorAll('.hit').forEach(r=>{
-    const i=+r.dataset.i;
-    r.addEventListener('mousemove',()=>{tip.hidden=false;tip.innerHTML=`${MESES[i]} ${y}<br><b>${money(vals[i])}</b>`;tip.style.left=(ml+band*i+band/2)+'px';tip.style.top=(Math.min(sy(vals[i]),mt+ph)-12)+'px'});
-    r.addEventListener('mouseleave',()=>{tip.hidden=true});
-    r.addEventListener('click',()=>{U.mes=i;render()});
-  });
+  P.forEach((p,i)=>{const a=Math.max(paso,48);g+=`<rect class="hit" data-p="${p}" x="${px(i)-a/2}" y="0" width="${a}" height="${H}" fill="transparent"><title>${perLabel(p)}: ${money(vals[i])}</title></rect>`});
+  el.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="Gasto de los últimos meses: ${P.map((p,i)=>perShort(p)+' '+money(vals[i])).join(', ')}">${g}</svg>`;
+  el.querySelectorAll('.hit').forEach(r=>r.addEventListener('click',()=>{const p=r.dataset.p;U.anio=p.slice(0,4);U.mes=+p.slice(5)-1;render()}));
 }
 
 /* ---------- Presupuesto mensual ---------- */
@@ -1711,6 +1780,7 @@ function vAjustes(){
     <p class="small" style="margin-top:0">Tus datos se guardan automáticamente en este dispositivo. Descarga un respaldo cada cierto tiempo (o usa el respaldo en Google Drive) para no perderlos y para poder abrirlos en otro equipo.</p>
     <div class="rowgap"><button class="btn primary" data-act="exportar">Descargar respaldo</button><button class="btn" data-act="importar">Cargar respaldo…</button></div>
     <div class="note">Último respaldo: ${u?new Date(u).toLocaleString('es-CL'):'nunca'}</div>
+    ${vClaveResp()}
   </div>
   ${vDrive()}
   <div class="card"><div class="card-h"><h2>Exportar a Excel</h2></div>
@@ -1736,9 +1806,9 @@ const TKEY='presupuesto_tema';
 function temaActual(){try{return localStorage.getItem(TKEY)||'auto'}catch(e){return 'auto'}}
 function aplicarTema(t){
   try{if(t==='auto')localStorage.removeItem(TKEY);else localStorage.setItem(TKEY,t)}catch(e){}
-  const r=document.documentElement,mapa={claro:'light',oscuro:'dark',rosa:'rosa',galaxia:'galaxia'};if(mapa[t])r.dataset.theme=mapa[t];else delete r.dataset.theme;
+  const r=document.documentElement,mapa={claro:'light',oscuro:'dark',rosa:'rosa',galaxia:'galaxia',marino:'marino',bosque:'bosque'};if(mapa[t])r.dataset.theme=mapa[t];else delete r.dataset.theme;
   const osc=t==='oscuro'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='rosa'?'#e0218a':t==='galaxia'?'#04050a':osc?'#1a1a19':'#2a78d6';
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='marino'?'#0f2443':t==='bosque'?'#26704a':t==='rosa'?'#e0218a':t==='galaxia'?'#04050a':osc?'#1a1a19':'#2a78d6';
 }
 aplicarTema(temaActual());
 
@@ -1754,8 +1824,8 @@ function vConfig(){
     <div class="note">La app te saluda con este nombre al entrar.</div>
   </div>
   <div class="card"><div class="card-h"><h2>Apariencia</h2></div>
-    <div class="chips" style="margin:0">${[['auto','Automático'],['claro','Claro'],['oscuro','Oscuro'],['rosa','💗 Rosa'],['galaxia','✦ Galaxia']].map(([k,l])=>`<button class="chip ${tm===k?'on':''}" data-act="tema" data-t="${k}">${l}</button>`).join('')}</div>
-    <div class="note">Automático usa el modo claro u oscuro de tu celular. <b>Rosa</b>: estilo K-pop / Barbie. <b>Galaxia</b>: estilo Star Wars, fondo estrellado y plata.</div>
+    <div class="chips" style="margin:0">${[['auto','Automático'],['claro','Claro'],['oscuro','Oscuro'],['marino','Marino y dorado'],['bosque','Bosque'],['rosa','💗 Rosa'],['galaxia','✦ Galaxia']].map(([k,l])=>`<button class="chip ${tm===k?'on':''}" data-act="tema" data-t="${k}">${l}</button>`).join('')}</div>
+    <div class="note">Automático usa el modo claro u oscuro de tu celular. <b>Marino y dorado</b> es oscuro, con los colores del logo; <b>Bosque</b>, verde claro. <b>Rosa</b>: estilo K-pop / Barbie. <b>Galaxia</b>: estilo Star Wars, fondo estrellado y plata.</div>
   </div>
   <div class="card"><div class="card-h"><h2>Seguridad</h2></div>${vSeguridad()}</div>
   <div class="card"><div class="card-h"><h2>Secciones</h2></div>
@@ -1808,6 +1878,7 @@ const ACT={
   go:d=>{if(d.v!==U.view){U.view=d.v;hsPush()}U.abEdit=null;U.cuEdit=null;U.vacEdit=null;render();window.scrollTo(0,0)},
   goCat:d=>{U.view='presupuesto';hsPush();U.cat=d.c;U.gmMes=U.mes;U.gmTodo=false;U.gmEdit=null;render();window.scrollTo(0,0)}, // abre la cuenta en el mismo mes que se veía en Resumen
   selCat:d=>{U.cat=d.c;render()},
+  dispIr:d=>{U.planPer=d.p;U.view='plan';hsPush();render();window.scrollTo(0,0)},
   addCat:()=>{const n=ask('Nombre de la nueva categoría:');if(!n)return;const c={id:nid('c'),nombre:n,items:[{id:nid('i'),nombre:n,v:Array(12).fill(null)}]};yearCats(U.anio).push(c);U.cat=c.id;commit()},
   renCat:()=>{const c=curCat();const n=ask('Nuevo nombre:',c.nombre);if(!n)return;c.nombre=n;commit()},
   delCat:()=>{const c=curCat();if(!confirm(`¿Eliminar la categoría "${c.nombre}" del año ${U.anio} con todos sus montos?`))return;const a=yearCats(U.anio);a.splice(a.indexOf(c),1);U.cat=null;commit()},
@@ -1854,7 +1925,7 @@ const ACT={
   invAddPlat:()=>{const n=ask('Nombre de la plataforma:');if(!n)return;D.inversiones.push({id:nid('x'),nombre:n,valorActual:null,movs:[]});commit()},
   invDelPlat:d=>{const p=D.inversiones.find(x=>x.id===d.x);if(!confirm(`¿Eliminar "${p.nombre}" con sus ${p.movs.length} movimientos?`))return;D.inversiones.splice(D.inversiones.indexOf(p),1);commit()},
   invDel:d=>{const p=D.inversiones.find(x=>x.id===d.x),m=p.movs.find(x=>x.id===d.m);if(!confirm(`¿Eliminar el movimiento de ${money(m.monto)}?`))return;p.movs.splice(p.movs.indexOf(m),1);commit()},
-  exportar:()=>{D.ultimoRespaldo=new Date().toISOString();save();download(`presupuesto_respaldo_${today()}.json`,JSON.stringify(D,null,1),'application/json');rerender()},
+  exportar:async()=>{D.ultimoRespaldo=new Date().toISOString();save();const txt=await textoRespaldo(D);download(`presupuesto_respaldo_${today()}.json`,txt,'application/json');rerender()},
   importar:()=>document.getElementById('fileImport').click(),
   csv:()=>{const y=U.anio,rows=[['Categoría','Ítem',...MESES,'Total']];yearCats(y).forEach(c=>c.items.forEach(i=>rows.push([c.nombre,i.nombre,...i.v.map(v=>v??''),sum(i.v)])));
     rows.push(['TOTAL','',...MESES.map((_,m)=>monthTotal(y,m)),sum(MESES.map((_,m)=>monthTotal(y,m)))]);
@@ -1911,6 +1982,73 @@ const FORM={
     if(v>0)lluviaMonedas(v,p.nombre)}, // nuevo aporte: lluvia de monedas de oro
 };
 
+/* ================= respaldos con clave (30-12-2026) =================
+   Opcional. D.cfg.claveResp = {salt, iter, k}: se guarda la clave DERIVADA (no la que se escribe), para que el respaldo
+   automático en Drive funcione sin pedirla cada vez. El respaldo queda como {nidoCifrado:1, salt, iter, iv, ct} (AES-GCM).
+   El Excel no se cifra. Sin la clave no hay forma de abrir el archivo en otro equipo. */
+const CLAVE_MIN=8;
+const claveResp=()=>D.cfg&&D.cfg.claveResp;
+async function derivarClave(clave,salt,iter){
+  const base=await crypto.subtle.importKey('raw',te8.encode(clave),'PBKDF2',false,['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,256));
+}
+async function nuevaClaveResp(clave){const salt=rnd(16);return{salt:b64(salt),iter:PIN_ITER,k:b64(await derivarClave(clave,salt,PIN_ITER))}}
+async function textoRespaldo(o){
+  const k=o.cfg&&o.cfg.claveResp;if(!k)return JSON.stringify(o,null,1);
+  const c=await cifrar(await importDek(unb64(k.k)),te8.encode(JSON.stringify(o)));
+  return JSON.stringify({nidoCifrado:1,salt:k.salt,iter:k.iter,iv:c.iv,ct:c.ct});
+}
+const esRespaldo=o=>!!(o&&o.presupuesto&&o.abonosTC);
+// devuelve los datos del respaldo, null si se canceló la clave; lanza error si el archivo no sirve
+async function abrirRespaldo(txt,pedir=pedirClave){
+  let o=JSON.parse(txt);
+  if(o&&o.nidoCifrado){
+    const enc=o,abrir=async raw=>{try{return JSON.parse(td8.decode(await descifrar(await importDek(raw),enc)))}catch(e){return null}};
+    const mia=claveResp();o=mia&&mia.salt===enc.salt?await abrir(unb64(mia.k)):null;
+    for(let mal=false;!o;mal=true){
+      const c=await pedir({titulo:'Respaldo con clave',texto:mal?'Clave incorrecta. Inténtalo otra vez.':'Escribe la clave con que se guardó este respaldo.'});
+      if(c==null)return null;
+      o=await abrir(await derivarClave(c,unb64(enc.salt),enc.iter));
+    }
+  }
+  if(!esRespaldo(o))throw new Error('no válido');
+  if(bloqueada())throw new Error('bloqueada');
+  return o;
+}
+// reemplaza los datos por los de un respaldo; si este equipo ya tiene clave de respaldo, se conserva la suya
+function cargarRespaldo(o){const mia=claveResp();D=o;delete D.vacio;if(mia){D.cfg=D.cfg||{};D.cfg.claveResp=mia}migrar(D);U.cat=null;U.anio=anioHoy()}
+// ventana para escribir una clave (con confirmar:true, dos veces); resuelve null al cancelar o con "volver"
+function pedirClave({titulo,texto,confirmar}){
+  return new Promise(res=>{
+    const el=document.createElement('div');el.className='dlg-fondo';
+    const campo=(n,l)=>`<input type="password" name="${n}" aria-label="${l}" placeholder="${l}" autocomplete="${confirmar?'new-password':'current-password'}" style="width:100%;margin-bottom:8px">`;
+    el.innerHTML=`<form class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgC"><h2 id="dlgC">${esc(titulo)}</h2><p>${esc(texto)}</p>
+      ${campo('a','Clave')}${confirmar?campo('b','Repetir clave'):''}<div class="small neg" role="alert" style="margin-bottom:8px"></div>
+      <div class="dlg-b"><button type="button" class="btn" data-no>Cancelar</button><button type="submit" class="btn primary">Aceptar</button></div></form>`;
+    let hecho=false;const fin=v=>{if(hecho)return;hecho=true;Element.prototype.remove.call(el);res(v)};
+    el.remove=()=>fin(null);
+    el.querySelector('[data-no]').addEventListener('click',()=>fin(null));
+    el.querySelector('form').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const f=e.target.elements,a=f.a.value;
+      const err=!a?'Escribe la clave.':confirmar&&a.length<CLAVE_MIN?`Usa al menos ${CLAVE_MIN} caracteres.`:confirmar&&a!==f.b.value?'Las claves no coinciden.':'';
+      if(err){el.querySelector('[role=alert]').textContent=err;return}fin(a)});
+    document.body.appendChild(el);el.querySelector('input').focus();
+  });
+}
+function vClaveResp(){
+  const hay=!!claveResp();
+  return `<div style="border-top:1px solid var(--border);margin-top:14px;padding-top:12px">
+    <div class="small" style="margin-bottom:8px">${hay?'<span class="pill ok">Con clave</span> Los respaldos que descargues o subas a Drive van cifrados.':'Los respaldos se guardan sin clave: quien tenga el archivo puede leer tus datos.'}</div>
+    <div class="rowgap"><button class="btn sm" data-act="claveResp">${hay?'Cambiar clave':'Poner clave a los respaldos'}</button>${hay?'<button class="btn sm danger" data-act="claveRespQuitar">Quitar clave</button>':''}</div>
+    <div class="note">Si olvidas la clave no podrás abrir esos respaldos en otro equipo. El Excel no lleva clave, y los respaldos anteriores quedan como estaban.</div></div>`;
+}
+Object.assign(ACT,{
+  claveResp:async()=>{
+    const c=await pedirClave({titulo:'Clave de respaldo',texto:`Mínimo ${CLAVE_MIN} caracteres. Anótala en un lugar seguro: no se puede recuperar.`,confirmar:true});
+    if(c==null||bloqueada())return;const k=await nuevaClaveResp(c);if(bloqueada())return;
+    D.cfg=D.cfg||{};D.cfg.claveResp=k;commit();toast('Listo: los próximos respaldos irán con clave ✓')},
+  claveRespQuitar:()=>{if(!confirm('¿Quitar la clave? Los próximos respaldos se guardarán sin cifrar.'))return;delete D.cfg.claveResp;commit()},
+});
+
 /* ================= respaldo en Google Drive ================= */
 // Usa el permiso drive.file: la app solo ve los archivos que ella misma crea en tu Drive.
 const GD={CLIENT:'1090495646952-vdbc31iq9blq7p2e4kcr4h5ebr569702.apps.googleusercontent.com',
@@ -1956,7 +2094,7 @@ async function gdSubir(i){
   const carpeta=await gdCarpeta(i), nombre=`presupuesto_respaldo_${today()}.json`;
   const ex=((await(await gdFetch(`${GD.API}?q=${gdQ(`name='${nombre}' and '${carpeta}' in parents and trashed=false`)}&fields=files(id)`,{},i)).json()).files||[])[0];
   const fecha=new Date().toISOString();
-  const datos=JSON.stringify(Object.assign({},datosD,{ultimoRespaldo:fecha,ultimoDrive:fecha}),null,1);
+  const datos=await textoRespaldo(Object.assign({},datosD,{ultimoRespaldo:fecha,ultimoDrive:fecha}));
   const meta=ex?{}:{name:nombre,parents:[carpeta],mimeType:'application/json'};
   const b='presupuesto'+Math.random().toString(36).slice(2);
   const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${datos}\r\n--${b}--`;
@@ -1991,9 +2129,9 @@ Object.assign(ACT,{
   gdRestaurar:d=>{const f=(GD.lista||[]).find(x=>x.id===d.id);if(!f)return;
     if(!confirm(`¿Reemplazar todos los datos actuales con el respaldo del ${new Date(f.modifiedTime).toLocaleString('es-CL')}?`))return;
     gdRun('Descargando respaldo desde Drive…',async()=>{
-      const o=await(await gdFetch(`${GD.API}/${f.id}?alt=media`,{},true)).json();
-      if(!o||!o.presupuesto||!o.abonosTC)throw new Error('Ese archivo no es un respaldo válido de esta app.');
-      D=o;delete D.vacio;migrar(D);U.cat=null;U.anio=anioHoy();save();GD.lista=null;return 'Datos recuperados desde Drive ✓'})},
+      const o=await abrirRespaldo(await(await gdFetch(`${GD.API}/${f.id}?alt=media`,{},true)).text());
+      if(!o)return 'No se recuperó nada: no se ingresó la clave.';
+      cargarRespaldo(o);save();GD.lista=null;return 'Datos recuperados desde Drive ✓'})},
 });
 function vDrive(){
   if(!gdDisponible())return `<div class="card"><div class="card-h"><h2>Respaldo en Google Drive</h2></div><p class="small" style="margin:0">Disponible en la app instalada (gothsirius-del.github.io), no al abrir el archivo con doble clic.</p></div>`;
@@ -2931,9 +3069,9 @@ document.addEventListener('keydown',e=>{
 });
 document.getElementById('fileImport').addEventListener('change',e=>{
   const file=e.target.files[0];if(!file)return;const r=new FileReader();
-  r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!o.presupuesto||!o.abonosTC)throw 0;
-      if(!confirm(`¿Reemplazar todos los datos actuales con el respaldo "${file.name}"?`))return;D=o;migrar(D);U.cat=null;U.anio=anioHoy();commit()}
-    catch(err){alert('El archivo no es un respaldo válido de esta app.')}
+  r.onload=async()=>{try{const o=await abrirRespaldo(r.result);
+      if(o&&confirm(`¿Reemplazar todos los datos actuales con el respaldo "${file.name}"?`)){cargarRespaldo(o);commit()}}
+    catch(err){alert(err&&err.message==='bloqueada'?'La app se bloqueó. Vuelve a cargar el respaldo.':'El archivo no es un respaldo válido de esta app.')}
     e.target.value=''};
   r.readAsText(file);
 });
